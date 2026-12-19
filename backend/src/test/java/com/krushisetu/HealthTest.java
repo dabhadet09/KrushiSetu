@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = {"spring.datasource.url=jdbc:h2:mem:smoke;DB_CLOSE_DELAY=-1", "spring.datasource.username=sa", "spring.datasource.password=", "spring.flyway.enabled=false"})
+@TestPropertySource(properties = {"spring.datasource.url=jdbc:h2:mem:smoke;DB_CLOSE_DELAY=-1", "spring.datasource.username=sa", "spring.datasource.password=", "spring.flyway.enabled=false", "spring.jpa.hibernate.ddl-auto=create-drop"})
 class HealthTest {
     @Autowired MockMvc mvc;
 
@@ -21,6 +21,6 @@ class HealthTest {
     }
 
     @Test void otherEndpointsAreNotPublic() throws Exception {
-        mvc.perform(get("/api/v1/orders")).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/orders")).andExpect(status().isUnauthorized());
     }
 }

@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-12-19 — M1 identity
+
+Added farmer and consumer registration, BCrypt password hashing, session-based login/logout with CSRF protection and session rotation, role-restricted farmer profile access, and editing of the authenticated user's profile. The landing page includes connected account forms. Flyway V2 adds the `accounts` table. Updated the README, API, architecture, data model and test plan.
+
+Verification: `./mvnw test` passed 4 tests using H2; `npm test` passed 3 tests and `npm run build` passed. A separate PostgreSQL 16.8 validation database successfully applied both migrations and passed HTTP registration, CSRF, login, farmer profile, update and logout checks. No browser end-to-end suite was run. The validation database contains one synthetic test account; it is separate from the normal development database.
+
+Limitations: no email verification, password recovery, rate limiting, verified farmer status, real payments or production security review. Use HTTPS and set `SESSION_COOKIE_SECURE=true` outside local HTTP development. M2 is the next milestone: product catalog, farmer harvest lots and community offers.
+
 ## 2026-12-19 — M0 foundation
 
 Implemented repository guidance, Compose PostgreSQL, Spring Boot with a Maven wrapper, Flyway baseline, default-deny security and a public health endpoint; React/TypeScript/Vite landing page with a proxied health indicator; initial product, research, architecture and test documentation; and GitHub Actions checks. Key files are `backend/`, `frontend/`, `compose.yaml`, `README.md`, `.github/workflows/ci.yml`, and `docs/`.
