@@ -2,6 +2,7 @@ package com.krushisetu.supply;
 
 import com.krushisetu.identity.Account;
 import com.krushisetu.identity.AccountRepository;
+import com.krushisetu.order.ReservationRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.data.domain.Page;
@@ -23,8 +24,9 @@ public class OfferController {
     private final HarvestLotRepository lots;
     private final CommunityOfferRepository offers;
     private final SupplyAuditRepository audit;
-    public OfferController(AccountRepository accounts, HarvestLotRepository lots, CommunityOfferRepository offers, SupplyAuditRepository audit) {
-        this.accounts = accounts; this.lots = lots; this.offers = offers; this.audit = audit;
+    private final ReservationRepository orders;
+    public OfferController(AccountRepository accounts, HarvestLotRepository lots, CommunityOfferRepository offers, SupplyAuditRepository audit, ReservationRepository orders) {
+        this.accounts = accounts; this.lots = lots; this.offers = offers; this.audit = audit; this.orders = orders;
     }
     record PageView<T>(List<T> content, int page, boolean last, long totalElements) {
         static <T> PageView<T> from(Page<T> page) { return new PageView<>(page.getContent(), page.getNumber(), page.isLast(), page.getTotalElements()); }
@@ -35,12 +37,14 @@ public class OfferController {
     record OfferInput(@NotNull UUID lotId, @NotNull @DecimalMin(value="0", inclusive=false) @Digits(integer=9, fraction=3) BigDecimal quantity,
                       @NotBlank @Size(max=100) String community, @NotBlank @Size(max=200) String pickupLocation,
                       @NotNull Instant orderDeadline, @NotNull Instant pickupStart, @NotNull Instant pickupEnd) { }
-    record OfferView(UUID id, String productName, String farmerName, String quantity, HarvestLot.Unit unit, String pricePerUnit,
+    record OfferView(UUID id, String productName, String farmerName, String quantity, String availableQuantity, HarvestLot.Unit unit, String pricePerUnit,
                      java.time.LocalDate harvestDate, HarvestLot.Grade grade, String community, String pickupLocation,
                      Instant orderDeadline, Instant pickupStart, Instant pickupEnd) {
-        static OfferView from(CommunityOffer o) {
-            HarvestLot l = o.getLot(); return new OfferView(o.getId(), l.getProduct().getName(), l.getFarmer().getDisplayName(), o.getQuantity().toPlainString(), l.getUnit(), l.getPricePerUnit().setScale(2).toPlainString(), l.getHarvestDate(), l.getGrade(), o.getCommunity(), o.getPickupLocation(), o.getOrderDeadline(), o.getPickupStart(), o.getPickupEnd());
-        }
+    }
+    private OfferView view(CommunityOffer o) {
+        HarvestLot l = o.getLot(); BigDecimal reserved = orders.reservedQuantity(o.getId());
+        BigDecimal available = o.getQuantity().subtract(reserved == null ? BigDecimal.ZERO : reserved);
+        return new OfferView(o.getId(), l.getProduct().getName(), l.getFarmer().getDisplayName(), o.getQuantity().toPlainString(), available.toPlainString(), l.getUnit(), l.getPricePerUnit().setScale(2).toPlainString(), l.getHarvestDate(), l.getGrade(), o.getCommunity(), o.getPickupLocation(), o.getOrderDeadline(), o.getPickupStart(), o.getPickupEnd());
     }
     @PostMapping("/coordinator/harvest-lots/{id}/review") @Transactional
     ReviewedLot review(@PathVariable UUID id, Authentication auth) {
@@ -65,14 +69,14 @@ public class OfferController {
         if (input.quantity().add(allocated == null ? BigDecimal.ZERO : allocated).compareTo(lot.getQuantity()) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Offer quantity exceeds unallocated lot quantity");
         CommunityOffer offer = offers.saveAndFlush(new CommunityOffer(lot, coordinator, input.quantity(), input.community().trim(), input.pickupLocation().trim(), input.orderDeadline(), input.pickupStart(), input.pickupEnd()));
         audit.save(new SupplyAuditEvent(coordinator, "OFFER_CREATED", offer.getId()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(OfferView.from(offer));
+        return ResponseEntity.status(HttpStatus.CREATED).body(view(offer));
     }
     @GetMapping("/offers") @Transactional(readOnly=true)
     PageView<OfferView> offers(@RequestParam(defaultValue="0") int page) {
-        validatePage(page); return PageView.from(offers.findByOrderDeadlineAfterOrderByOrderDeadlineAsc(Instant.now(), PageRequest.of(page, 25)).map(OfferView::from));
+        validatePage(page); return PageView.from(offers.findByOrderDeadlineAfterOrderByOrderDeadlineAsc(Instant.now(), PageRequest.of(page, 25)).map(this::view));
     }
     @GetMapping("/offers/{id}") @Transactional(readOnly=true)
-    OfferView offer(@PathVariable UUID id) { return offers.findByIdAndOrderDeadlineAfter(id, Instant.now()).map(OfferView::from).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found")); }
+    OfferView offer(@PathVariable UUID id) { return offers.findByIdAndOrderDeadlineAfter(id, Instant.now()).map(this::view).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found")); }
     private Account current(Authentication auth) { return accounts.findByEmail(auth.getName()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)); }
     private static void validatePage(int page) { if (page < 0 || page > 100000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page"); }
 }

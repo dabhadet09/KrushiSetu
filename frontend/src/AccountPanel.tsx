@@ -1,18 +1,14 @@
 import { FormEvent, useEffect, useState } from 'react';
 import HarvestLots from './HarvestLots';
 import CoordinatorOffers from './CoordinatorOffers';
+import OrdersPanel from './OrdersPanel';
+import DemandPanel from './DemandPanel';
+import { mutation } from './api';
 
-type Profile = { id: string; email: string; role: 'FARMER' | 'CONSUMER' | 'COORDINATOR'; displayName: string; farmName: string | null; locality: string | null };
+export type Profile = { id: string; email: string; role: 'FARMER' | 'CONSUMER' | 'COORDINATOR'; displayName: string; farmName: string | null; locality: string | null };
 type Mode = 'login' | 'register';
 
-export async function mutation(path: string, method: string, body?: unknown): Promise<Response> {
-  const csrf = await fetch('/api/v1/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });
-  if (!csrf.ok) throw new Error('Could not connect to the account service.');
-  const { token, headerName } = await csrf.json() as { token: string; headerName: string };
-  return fetch(path, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', [headerName]: token }, body: body === undefined ? undefined : JSON.stringify(body) });
-}
-
-export default function AccountPanel() {
+export default function AccountPanel({ onProfileChange }: { onProfileChange?: (profile: Profile | null) => void }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mode, setMode] = useState<Mode>('login');
   const [loading, setLoading] = useState(true);
@@ -26,7 +22,7 @@ export default function AccountPanel() {
   const [farmName, setFarmName] = useState('');
   const [locality, setLocality] = useState('');
 
-  const applyProfile = (value: Profile) => { setProfile(value); setName(value.displayName); setFarmName(value.farmName ?? ''); setLocality(value.locality ?? ''); };
+  const applyProfile = (value: Profile) => { setProfile(value); onProfileChange?.(value); setName(value.displayName); setFarmName(value.farmName ?? ''); setLocality(value.locality ?? ''); };
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/v1/me', { signal: controller.signal, credentials: 'same-origin' })
@@ -53,14 +49,14 @@ export default function AccountPanel() {
     event.preventDefault(); setBusy(true); setError(''); setMessage('');
     try {
       const response = await mutation('/api/v1/me', 'PUT', { displayName: name, farmName: profile?.role === 'FARMER' ? farmName : null, locality });
-      if (!response.ok) { setError(response.status === 401 ? 'Your session has expired. Please sign in again.' : 'Could not save your profile. Check your details.'); if (response.status === 401) setProfile(null); return; }
+      if (!response.ok) { setError(response.status === 401 ? 'Your session has expired. Please sign in again.' : 'Could not save your profile. Check your details.'); if (response.status === 401) { setProfile(null); onProfileChange?.(null); } return; }
       applyProfile(await response.json() as Profile); setMessage('Profile saved.');
     } catch { setError('Could not connect to the account service. Please try again.'); }
     finally { setBusy(false); }
   }
   async function logout() {
     setBusy(true); setError(''); setMessage('');
-    try { const response = await mutation('/api/v1/auth/logout', 'POST'); if (!response.ok) throw new Error(); setProfile(null); setName(''); setFarmName(''); setLocality(''); setMessage('Signed out.'); }
+    try { const response = await mutation('/api/v1/auth/logout', 'POST'); if (!response.ok) throw new Error(); setProfile(null); onProfileChange?.(null); setName(''); setFarmName(''); setLocality(''); setMessage('Signed out.'); }
     catch { setError('Could not sign out. Please try again.'); } finally { setBusy(false); }
   }
   return <section className="account-section" id="account" aria-labelledby="account-heading">
@@ -78,6 +74,8 @@ export default function AccountPanel() {
       {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
       {profile?.role === 'FARMER' && <HarvestLots key={profile.id} mutate={mutation} />}
       {profile?.role === 'COORDINATOR' && <CoordinatorOffers key={profile.id} mutate={mutation} />}
+      {profile?.role === 'COORDINATOR' && <DemandPanel key={`demand-${profile.id}`} />}
+      {profile?.role === 'CONSUMER' && <OrdersPanel key={profile.id} />}
     </div>
   </section>;
 }

@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-12-20 — M3 reservations and demand (development slice)
+
+Added consumer-only reservations with UUID retry keys, per-offer stock locking, immutable order-time price and pickup snapshots, two-decimal INR totals, owner-only history and deadline-limited idempotent cancellation. Farmers can see active reserved quantity for their own lots, and coordinators can see active demand grouped by community, product, unit, pickup location and window. Reservation and cancellation actions write audit records. Added V5, connected consumer reservation/order views, retry handling and coordinator demand display. See `backend/src/main/java/com/krushisetu/order/`, V5, and the frontend reservation components.
+
+Verification: `./mvnw test` passed 12 backend tests with H2; `npm test` passed 10 frontend tests and `npm run build` passed. PostgreSQL 16.8 applied migrations V1–V5 in a separate validation database. `scripts/reservations-smoke.mjs` passed real HTTP checks for concurrent retries, competing customers, two offers backed by one lot, owner isolation, demand aggregation, concurrent repeated cancellation and a cancellation racing a reservation. The isolated `krushisetu_m3_validation` database contains synthetic accounts, lots, offers and orders. No browser end-to-end or accessibility audit was run.
+
+This is not pilot-ready. There is no real payment, fulfillment, reconciliation or settlement; cancelled orders release their reservation before the deadline, but offer allocations remain assigned to their lot and are not released. Orders still reserved after the deadline await future fulfillment work. Coordinator role assignment remains a manual local-only action; farmer verification and consent, email verification, password recovery, rate limiting, secure production deployment and an operational/security review remain open. Next milestone: M4 fulfillment, pickup status, mock/manual payment and settlement records, with appropriate audit and transition tests.
+
 ## 2026-12-20 — M2 supply and community offers (development slice)
 
 Added a starter catalog of five produce categories, private farmer harvest-lot creation and paginated listing, exact decimal amounts, India-local harvest-date validation, farmer role enforcement, and ownership-isolated queries. Added coordinator-only lot review and audited publication of informational community offers with pickup windows. A database row lock protects against concurrent offer over-allocation. Added V3 and V4 migrations, connected farmer/coordinator forms and a public offer list. API exception handling now preserves intended HTTP error statuses. See `backend/src/main/java/com/krushisetu/supply/`, `backend/src/main/resources/db/migration/`, and frontend supply components.

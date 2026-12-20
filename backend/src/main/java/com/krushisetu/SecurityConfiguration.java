@@ -41,6 +41,7 @@ class SecurityConfiguration {
                         .requestMatchers("/actuator/health", "/api/v1/auth/csrf", "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/farmer/**").hasRole("FARMER")
                         .requestMatchers("/api/v1/coordinator/**").hasRole("COORDINATOR")
+                        .requestMatchers("/api/v1/orders", "/api/v1/orders/**").hasRole("CONSUMER")
                         .requestMatchers("/api/v1/me").authenticated().anyRequest().denyAll())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .logout(logout -> logout.logoutUrl("/api/v1/auth/logout")

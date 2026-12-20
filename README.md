@@ -10,7 +10,7 @@ Java 21 JDK (including `javac`), Node.js 22 or newer, npm, and Docker with Compo
 
 1. From the repository root, run `docker compose up -d --wait`. This creates a persistent database volume and binds PostgreSQL to localhost only. Optional: copy `.env.example` to `.env` and set local credentials. If changed, export `POSTGRES_USER` and `POSTGRES_PASSWORD` for the backend too; set `DATABASE_URL` if the database name or host differs.
 2. In `backend`, run `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`). Flyway runs migrations on startup; Hibernate validates the schema. Backend listens on port 8084.
-3. In `frontend`, run `npm ci` then `npm run dev`. Open the address printed by Vite. Its development proxy forwards `/actuator` and `/api` to the backend. Use **Your account** to register as a farmer or consumer. Farmers can record private harvest lots and share their IDs with a coordinator. Reviewed community offers appear in the offers section. Categories are starter reference data, not live inventory. Reservations and payments are not implemented.
+3. In `frontend`, run `npm ci` then `npm run dev`. Open the address printed by Vite. Its development proxy forwards `/actuator` and `/api` to the backend. Use **Your account** to register as a farmer or consumer. Farmers can record private harvest lots and share their IDs with a coordinator. Consumers can reserve open community offers and cancel before the deadline. Reservations are for development testing only; no payment is taken and pickup operations are not implemented. Categories are starter reference data, not live inventory.
 
 Stop application processes with Ctrl+C and stop the database with `docker compose stop`. Do not remove the database volume unless you intend to erase local data.
 
@@ -28,6 +28,6 @@ Coordinator privileges cannot be chosen during registration. There is no adminis
 docker compose exec db psql -U krushisetu -d krushisetu -c "UPDATE accounts SET role = 'COORDINATOR' WHERE email = 'your-test-email@example.com' AND role = 'CONSUMER';"
 ```
 
-Sign back in as the test coordinator. Have a farmer share a lot ID; after reviewing the information outside the app, mark the lot reviewed and publish an informational offer. This direct database change is only for an isolated development database; it is not an audited or appropriate production role-management process. No pre-created accounts or verified partners are provided.
+Sign back in as the test coordinator. Have a farmer share a lot ID; after reviewing the information outside the app, mark the lot reviewed and publish a development offer. A consumer test account can reserve it; the coordinator can see aggregated demand. This direct database change is only for an isolated development database; it is not an audited or appropriate production role-management process. No pre-created accounts or verified partners are provided.
 
 See [project status](docs/PROJECT_STATUS.md), [product brief](docs/product/PRD.md), [architecture](docs/architecture/ARCHITECTURE.md), and [assumptions](docs/research/ASSUMPTIONS.md).

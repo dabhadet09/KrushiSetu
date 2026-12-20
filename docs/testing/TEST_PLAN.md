@@ -1,3 +1,25 @@
 # Test plan
 
-Backend tests exercise health, identity security, catalog access, farmer-only lots, owner isolation, CSRF, lot validation, coordinator review/authorization, offer allocation and deadlines using H2. Frontend tests exercise health, account registration/profile, harvest-lot creation and coordinator offer publication with mocked API responses. Separate PostgreSQL-backed smoke checks cover migrations, actual HTTP sessions and concurrent allocation of a single lot. H2 tests do not verify PostgreSQL migrations. Future domain slices must cover cancellation, reservation concurrency and retry idempotency. CI runs without external credentials.
+Backend tests exercise health, identity security, lot validation and ownership, offer review, reservations, retry idempotency, price rounding, order ownership, deadlines and repeated cancellation using H2. Frontend tests exercise health, account, lot and offer flows, reservation retry and cancellation with mocked API responses. Separate PostgreSQL-backed smoke checks cover migrations, real HTTP sessions, concurrent duplicate retries, competing customers, multiple offers against one lot, demand grouping and repeated cancellation. H2 tests do not verify PostgreSQL locking or migrations. Full browser end-to-end and accessibility tests remain future work. CI runs without external credentials.
+
+## PostgreSQL reservation smoke (isolated local database only)
+
+`scripts/reservations-smoke.mjs` creates synthetic users, lots, offers and orders and promotes one synthetic account to coordinator directly in the database. It does not delete these records. Never use it with real user data. With the default Compose database credentials, create a dedicated database, start a separate backend connected to it on port 8086, and run the script from the repository root. For example, in Windows PowerShell:
+
+```powershell
+docker compose up -d --wait
+docker compose exec db createdb -U krushisetu krushisetu_smoke_orders
+cd backend
+$env:DATABASE_URL = 'jdbc:postgresql://localhost:5432/krushisetu_smoke_orders'
+$env:SERVER_PORT = '8086'
+.\mvnw.cmd spring-boot:run
+```
+
+Leave that backend running and open a second PowerShell window in the repository root:
+
+```powershell
+$env:KRUSHI_SMOKE_DISPOSABLE_DATABASE = 'krushisetu_smoke_orders'
+node scripts/reservations-smoke.mjs
+```
+
+If the dedicated database already exists, don't recreate or erase it; use it only if its contents are disposable, or choose a fresh `krushisetu_smoke_*` name and update both variables. This script assumes the default Compose database user `krushisetu`. The operator must ensure that the backend on port 8086 points to the same disposable database named in the script environment variable; the script cannot independently verify the backend's connection string.

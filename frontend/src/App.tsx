@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import AccountPanel from './AccountPanel';
+import AccountPanel, { type Profile } from './AccountPanel';
 import ProductCatalog from './ProductCatalog';
 import OfferBoard from './OfferBoard';
 
@@ -7,6 +7,7 @@ type Health = 'checking' | 'online' | 'offline';
 
 export default function App() {
   const [health, setHealth] = useState<Health>('checking');
+  const [profile, setProfile] = useState<Profile | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     fetch('/actuator/health', { signal: controller.signal })
@@ -25,9 +26,9 @@ export default function App() {
       <section className="story" id="how-it-works"><div><p className="eyebrow">THE IDEA BEHIND KRUSHISETU</p><h2>More certainty for growers.<br/><em>More connection for communities.</em></h2></div><p>We’re exploring a demand-led marketplace where communities reserve seasonal produce ahead of harvest, and local coordinators help bring orders together. The model is a hypothesis we plan to test with farmers and consumers.</p></section>
       <section className="steps" aria-label="Proposed process"><article><span>01 / GROW</span><h3>Share the harvest</h3><p>Farmers share what they expect to have available and when.</p></article><article><span>02 / CONNECT</span><h3>Bring demand together</h3><p>Communities reserve produce during a shared order window.</p></article><article><span>03 / COLLECT</span><h3>Meet at pickup</h3><p>Coordinators help organize collection and community pickup.</p></article></section>
       <ProductCatalog />
-      <OfferBoard />
-      <AccountPanel />
-      <section className="notice"><div><p className="eyebrow">BUILT WITH CARE</p><h2>Early roots, honest beginnings.</h2><p>KrushiSetu is in development. Ordering, payments and pickup are not yet available.</p></div><div className="status" role="status"><span className={`dot ${health}`} />{health === 'checking' ? 'Checking service…' : health === 'online' ? 'Development service online' : 'Development service unavailable'}</div></section>
+      <OfferBoard profile={profile} />
+      <AccountPanel onProfileChange={setProfile} />
+      <section className="notice"><div><p className="eyebrow">BUILT WITH CARE</p><h2>Early roots, honest beginnings.</h2><p>KrushiSetu is in development. Reservations are for testing only; payment and pickup operations are not yet available.</p></div><div className="status" role="status"><span className={`dot ${health}`} />{health === 'checking' ? 'Checking service…' : health === 'online' ? 'Development service online' : 'Development service unavailable'}</div></section>
     </main><footer><span>✳ &nbsp; KrushiSetu <span lang="mr">कृषीसेतु</span></span><span>Growing connections, thoughtfully.</span></footer>
   </div>;
 }
