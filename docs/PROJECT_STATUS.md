@@ -1,5 +1,9 @@
 # Project status
 
+## 2026-12-20 — CI browser runner compatibility
+
+Pinned the Playwright browser job to Ubuntu 24.04. The GitHub-hosted `ubuntu-latest` image moved to Ubuntu 26.04, which Playwright 1.52 does not support, causing browser dependency installation to fail before the demo test. The existing Playwright version lists Ubuntu 24.04 as supported. GitHub must run the updated workflow to verify the fix on its hosted runner. See `.github/workflows/ci.yml` and `docs/testing/TEST_PLAN.md`.
+
 ## 2026-12-20 — M5 demo readiness (in progress)
 
 Added a persistent English/Marathi language selector for the landing page, catalog, offers, account forms and reservation controls; the role-specific workspaces remain in English and are identified as such. Corrected outdated reservation/pickup notices, improved narrow-screen navigation, and kept the reservation confirmation visible while offers refresh. Added a guarded synthetic seed for a separate empty PostgreSQL demo database, a local demo guide, and a Playwright browser journey with a CI job. See `frontend/src/i18n.tsx`, `frontend/e2e/`, `scripts/seed-demo.mjs`, and `docs/demo/LOCAL_DEMO.md`.
