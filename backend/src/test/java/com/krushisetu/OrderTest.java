@@ -102,4 +102,32 @@ class OrderTest {
         }
         mvc.perform(get("/api/v1/coordinator/demand").with(user("coordinator@example.com").roles("COORDINATOR"))).andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(2));
     }
+    @Test @Transactional void fulfillmentIsScopedAndMockRecordsAreIdempotent() throws Exception {
+        Account consumer = accounts.findByEmail("consumer@example.com").orElseThrow();
+        Account otherFarmer = accounts.save(new Account("otherfarmer@example.com", "unused", Role.FARMER, "Other farmer"));
+        Instant past = Instant.now().minusSeconds(7200);
+        CommunityOffer active = offers.saveAndFlush(new CommunityOffer(lot, coordinator, new BigDecimal("2"), "Pune", "Hall", past, past.plusSeconds(3600), past.plusSeconds(10800)));
+        ReservationOrder order = orders.saveAndFlush(new ReservationOrder(consumer, active, UUID.randomUUID(), new BigDecimal("1")));
+        String base = "/api/v1/coordinator/orders/" + order.getId(); String key = UUID.randomUUID().toString(); String settlementKey = UUID.randomUUID().toString();
+        mvc.perform(get("/api/v1/coordinator/orders").with(user("consumer@example.com").roles("CONSUMER"))).andExpect(status().isForbidden());
+        mvc.perform(post(base + "/fulfillment").with(user("othercoordinator@example.com").roles("COORDINATOR")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"READY_FOR_PICKUP\"}")).andExpect(status().isNotFound());
+        mvc.perform(post(base + "/mock-payment").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", key)).andExpect(status().isConflict());
+        mvc.perform(post(base + "/fulfillment").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PICKED_UP\"}")).andExpect(status().isConflict());
+        for (int i = 0; i < 2; i++) mvc.perform(post(base + "/fulfillment").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"READY_FOR_PICKUP\"}")).andExpect(status().isOk());
+        mvc.perform(post(base + "/mock-payment").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", key)).andExpect(status().isCreated()).andExpect(jsonPath("$.amount").value("25.50"));
+        mvc.perform(post(base + "/mock-payment").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", key)).andExpect(status().isOk());
+        mvc.perform(post(base + "/mock-payment").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", UUID.randomUUID())).andExpect(status().isConflict());
+        mvc.perform(post(base + "/mock-settlement").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", settlementKey).contentType(MediaType.APPLICATION_JSON).content("{\"payoutAmount\":\"20.00\"}")).andExpect(status().isConflict());
+        mvc.perform(post(base + "/fulfillment").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"PICKED_UP\"}")).andExpect(status().isOk());
+        mvc.perform(post(base + "/mock-settlement").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", settlementKey).contentType(MediaType.APPLICATION_JSON).content("{\"payoutAmount\":\"26.00\"}")).andExpect(status().isConflict());
+        mvc.perform(post(base + "/mock-settlement").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", settlementKey).contentType(MediaType.APPLICATION_JSON).content("{\"payoutAmount\":\"20.00\"}")).andExpect(status().isCreated());
+        mvc.perform(post(base + "/mock-settlement").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", settlementKey).contentType(MediaType.APPLICATION_JSON).content("{\"payoutAmount\":\"20.00\"}")).andExpect(status().isOk());
+        mvc.perform(post(base + "/mock-settlement").with(user("coordinator@example.com").roles("COORDINATOR")).with(csrf()).header("Idempotency-Key", settlementKey).contentType(MediaType.APPLICATION_JSON).content("{\"payoutAmount\":\"19.00\"}")).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/farmer/settlements").with(user("grower@example.com").roles("FARMER"))).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].amount").value("20.00"));
+        mvc.perform(get("/api/v1/farmer/settlements").with(user(otherFarmer.getEmail()).roles("FARMER"))).andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
+        mvc.perform(get("/api/v1/orders/" + order.getId()).with(user("consumer@example.com").roles("CONSUMER"))).andExpect(status().isOk()).andExpect(jsonPath("$.fulfillmentStatus").value("PICKED_UP")).andExpect(jsonPath("$.paymentStatus").value("MOCK_RECORDED"));
+        mvc.perform(get("/api/v1/coordinator/demand").with(user("coordinator@example.com").roles("COORDINATOR"))).andExpect(jsonPath("$.content.length()").value(0));
+        assertThat(orders.reservedQuantity(active.getId())).isEqualByComparingTo("1");
+        assertThat(audit.count()).isEqualTo(4);
+    }
 }

@@ -12,11 +12,13 @@ import java.util.UUID;
 @Entity @Table(name = "reservation_orders", uniqueConstraints = @UniqueConstraint(name = "reservation_consumer_key", columnNames = {"consumer_id", "idempotency_key"}))
 public class ReservationOrder {
     public enum Status { RESERVED, CANCELLED }
+    public enum FulfillmentStatus { NOT_STARTED, READY_FOR_PICKUP, PICKED_UP }
     @Id private UUID id;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "consumer_id", nullable = false) private Account consumer;
     @ManyToOne(fetch = FetchType.LAZY, optional = false) @JoinColumn(name = "offer_id", nullable = false) private CommunityOffer offer;
     @Column(name = "idempotency_key", nullable = false) private UUID idempotencyKey;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 16) private Status status;
+    @Enumerated(EnumType.STRING) @Column(name = "fulfillment_status", nullable = false, length = 24) private FulfillmentStatus fulfillmentStatus;
     @Column(name = "product_name", nullable = false, length = 100) private String productName;
     @Column(name = "farmer_name", nullable = false, length = 100) private String farmerName;
     @Column(nullable = false, length = 100) private String community;
@@ -35,7 +37,7 @@ public class ReservationOrder {
     @Column(name = "cancelled_at") private Instant cancelledAt;
     protected ReservationOrder() { }
     public ReservationOrder(Account consumer, CommunityOffer offer, UUID key, BigDecimal quantity) {
-        this.id = UUID.randomUUID(); this.consumer = consumer; this.offer = offer; this.idempotencyKey = key; this.status = Status.RESERVED;
+        this.id = UUID.randomUUID(); this.consumer = consumer; this.offer = offer; this.idempotencyKey = key; this.status = Status.RESERVED; this.fulfillmentStatus = FulfillmentStatus.NOT_STARTED;
         HarvestLot lot = offer.getLot(); this.productName = lot.getProduct().getName(); this.farmerName = lot.getFarmer().getDisplayName();
         this.community = offer.getCommunity(); this.pickupLocation = offer.getPickupLocation(); this.unit = lot.getUnit();
         this.quantity = quantity; this.pricePerUnit = lot.getPricePerUnit().setScale(2);
@@ -46,6 +48,9 @@ public class ReservationOrder {
     public UUID getId() { return id; }
     public UUID getOfferId() { return offer.getId(); }
     public Status getStatus() { return status; }
+    public FulfillmentStatus getFulfillmentStatus() { return fulfillmentStatus; }
+    public Account getConsumer() { return consumer; }
+    public CommunityOffer getOffer() { return offer; }
     public String getProductName() { return productName; }
     public String getFarmerName() { return farmerName; }
     public String getCommunity() { return community; }
@@ -63,4 +68,5 @@ public class ReservationOrder {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getCancelledAt() { return cancelledAt; }
     public void cancel(Instant now) { status = Status.CANCELLED; cancelledAt = now; }
+    public void advanceFulfillment(FulfillmentStatus next) { fulfillmentStatus = next; }
 }

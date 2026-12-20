@@ -3,6 +3,8 @@ import HarvestLots from './HarvestLots';
 import CoordinatorOffers from './CoordinatorOffers';
 import OrdersPanel from './OrdersPanel';
 import DemandPanel from './DemandPanel';
+import CoordinatorFulfillment from './CoordinatorFulfillment';
+import FarmerSettlements from './FarmerSettlements';
 import { mutation } from './api';
 
 export type Profile = { id: string; email: string; role: 'FARMER' | 'CONSUMER' | 'COORDINATOR'; displayName: string; farmName: string | null; locality: string | null };
@@ -73,8 +75,10 @@ export default function AccountPanel({ onProfileChange }: { onProfileChange?: (p
           <button className="form-button" disabled={busy} type="submit">{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button></form></>}
       {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
       {profile?.role === 'FARMER' && <HarvestLots key={profile.id} mutate={mutation} />}
+      {profile?.role === 'FARMER' && <FarmerSettlements key={`settlements-${profile.id}`} />}
       {profile?.role === 'COORDINATOR' && <CoordinatorOffers key={profile.id} mutate={mutation} />}
       {profile?.role === 'COORDINATOR' && <DemandPanel key={`demand-${profile.id}`} />}
+      {profile?.role === 'COORDINATOR' && <CoordinatorFulfillment key={`fulfillment-${profile.id}`} accountId={profile.id} />}
       {profile?.role === 'CONSUMER' && <OrdersPanel key={profile.id} />}
     </div>
   </section>;

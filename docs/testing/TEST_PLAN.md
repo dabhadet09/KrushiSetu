@@ -1,6 +1,6 @@
 # Test plan
 
-Backend tests exercise health, identity security, lot validation and ownership, offer review, reservations, retry idempotency, price rounding, order ownership, deadlines and repeated cancellation using H2. Frontend tests exercise health, account, lot and offer flows, reservation retry and cancellation with mocked API responses. Separate PostgreSQL-backed smoke checks cover migrations, real HTTP sessions, concurrent duplicate retries, competing customers, multiple offers against one lot, demand grouping and repeated cancellation. H2 tests do not verify PostgreSQL locking or migrations. Full browser end-to-end and accessibility tests remain future work. CI runs without external credentials.
+Backend tests exercise health, identity security, lot validation and ownership, offer review, reservations, retry idempotency, price rounding, order ownership, deadlines and repeated cancellation using H2. Frontend tests exercise health, account, lot and offer flows, reservation retry and cancellation with mocked API responses. Separate PostgreSQL-backed smoke checks cover migrations, real HTTP sessions, concurrent duplicate retries, competing customers, multiple offers against one lot, demand grouping and repeated cancellation. H2 tests do not verify PostgreSQL locking or migrations. Fulfillment tests cover role and ownership checks, state transitions, retry keys, mock record sequencing, farmer isolation and committed stock. Full browser end-to-end and accessibility tests remain future work. CI runs without external credentials.
 
 ## PostgreSQL reservation smoke (isolated local database only)
 
@@ -23,3 +23,14 @@ node scripts/reservations-smoke.mjs
 ```
 
 If the dedicated database already exists, don't recreate or erase it; use it only if its contents are disposable, or choose a fresh `krushisetu_smoke_*` name and update both variables. This script assumes the default Compose database user `krushisetu`. The operator must ensure that the backend on port 8086 points to the same disposable database named in the script environment variable; the script cannot independently verify the backend's connection string.
+
+## PostgreSQL fulfillment smoke (isolated local database only)
+
+`scripts/fulfillment-smoke.mjs` creates synthetic users, lots, offers and orders, promotes two synthetic coordinators and adjusts the synthetic order's times to simulate pickup. It leaves these records in place. Use the same isolated-database startup procedure above, with a fresh `krushisetu_smoke_*` database and a separate backend on port 8086, then run:
+
+```powershell
+$env:KRUSHI_SMOKE_DISPOSABLE_DATABASE = 'krushisetu_smoke_fulfillment'
+node scripts/fulfillment-smoke.mjs
+```
+
+The backend must point to the same disposable database named in the environment variable; the script cannot independently verify its connection. Never use this test with real user data.

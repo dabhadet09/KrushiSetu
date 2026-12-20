@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-12-20 — M4 fulfillment (development slice)
+
+Added coordinator-owned pickup workflow with deadline-gated `NOT_STARTED → READY_FOR_PICKUP → PICKED_UP` transitions, mock payment and explicitly entered mock farmer settlement records, idempotency and audit events. Added V6, coordinator pickup controls, consumer pickup status and farmer mock settlement history. Picked-up quantities remain committed to inventory but are removed from pending demand. See `backend/src/main/java/com/krushisetu/fulfillment/`, V6 and the frontend fulfillment components.
+
+Verification: the existing full backend suite passed 12 H2 tests; the updated `OrderTest` passed 5 tests including the new fulfillment workflow. `npm test` passed 11 frontend tests and `npm run build` passed. PostgreSQL 16.8 applied V1–V6 in a separate validation database; `scripts/fulfillment-smoke.mjs` passed real HTTP checks for deadlines, coordinator ownership, concurrent retries, mock records, farmer isolation and audit. The disposable `krushisetu_m4_validation` database contains synthetic records. Full browser end-to-end and accessibility testing have not been run.
+
+No money is collected or transferred; mock settlements are operator-entered simulations, not calculated farmer net earnings. Coordinator role assignment is still manual local-only; offer allocation release, reconciliation, exceptions, genuine payments and production authorization remain open. M5 is next: Marathi/English, responsive polish, reproducible demo data, core browser E2E tests and demo documentation. This development slice is not pilot-ready.
+
 ## 2026-12-20 — M3 reservations and demand (development slice)
 
 Added consumer-only reservations with UUID retry keys, per-offer stock locking, immutable order-time price and pickup snapshots, two-decimal INR totals, owner-only history and deadline-limited idempotent cancellation. Farmers can see active reserved quantity for their own lots, and coordinators can see active demand grouped by community, product, unit, pickup location and window. Reservation and cancellation actions write audit records. Added V5, connected consumer reservation/order views, retry handling and coordinator demand display. See `backend/src/main/java/com/krushisetu/order/`, V5, and the frontend reservation components.

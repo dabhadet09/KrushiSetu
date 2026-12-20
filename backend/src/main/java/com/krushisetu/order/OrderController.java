@@ -1,5 +1,6 @@
 package com.krushisetu.order;
 
+import com.krushisetu.fulfillment.MockPaymentRepository;
 import com.krushisetu.identity.Account;
 import com.krushisetu.identity.AccountRepository;
 import com.krushisetu.supply.CommunityOffer;
@@ -30,8 +31,9 @@ public class OrderController {
     private final AccountRepository accounts;
     private final CommunityOfferRepository offers;
     private final SupplyAuditRepository audit;
-    public OrderController(ReservationRepository orders, AccountRepository accounts, CommunityOfferRepository offers, SupplyAuditRepository audit) {
-        this.orders = orders; this.accounts = accounts; this.offers = offers; this.audit = audit;
+    private final MockPaymentRepository payments;
+    public OrderController(ReservationRepository orders, AccountRepository accounts, CommunityOfferRepository offers, SupplyAuditRepository audit, MockPaymentRepository payments) {
+        this.orders = orders; this.accounts = accounts; this.offers = offers; this.audit = audit; this.payments = payments;
     }
     record Input(@NotNull UUID offerId, @NotNull @DecimalMin(value="0", inclusive=false) @Digits(integer=9, fraction=3) BigDecimal quantity) { }
     record PageView<T>(List<T> content, int page, boolean last, long totalElements) {
@@ -40,9 +42,9 @@ public class OrderController {
     record SliceView<T>(List<T> content, int page, boolean last) { }
     record OrderView(UUID id, UUID offerId, ReservationOrder.Status status, String productName, String farmerName, String community,
                      String pickupLocation, HarvestLot.Unit unit, String quantity, String pricePerUnit, String subtotal, String fees,
-                     String discount, String total, Instant orderDeadline, Instant pickupStart, Instant pickupEnd, Instant createdAt, Instant cancelledAt) {
-        static OrderView from(ReservationOrder r) {
-            return new OrderView(r.getId(), r.getOfferId(), r.getStatus(), r.getProductName(), r.getFarmerName(), r.getCommunity(), r.getPickupLocation(), r.getUnit(), r.getQuantity().toPlainString(), r.getPricePerUnit().setScale(2).toPlainString(), r.getSubtotal().setScale(2).toPlainString(), r.getFees().setScale(2).toPlainString(), r.getDiscount().setScale(2).toPlainString(), r.getTotal().setScale(2).toPlainString(), r.getOrderDeadline(), r.getPickupStart(), r.getPickupEnd(), r.getCreatedAt(), r.getCancelledAt());
+                     String discount, String total, Instant orderDeadline, Instant pickupStart, Instant pickupEnd, Instant createdAt, Instant cancelledAt, ReservationOrder.FulfillmentStatus fulfillmentStatus, String paymentStatus) {
+        static OrderView from(ReservationOrder r, boolean paid) {
+            return new OrderView(r.getId(), r.getOfferId(), r.getStatus(), r.getProductName(), r.getFarmerName(), r.getCommunity(), r.getPickupLocation(), r.getUnit(), r.getQuantity().toPlainString(), r.getPricePerUnit().setScale(2).toPlainString(), r.getSubtotal().setScale(2).toPlainString(), r.getFees().setScale(2).toPlainString(), r.getDiscount().setScale(2).toPlainString(), r.getTotal().setScale(2).toPlainString(), r.getOrderDeadline(), r.getPickupStart(), r.getPickupEnd(), r.getCreatedAt(), r.getCancelledAt(), r.getFulfillmentStatus(), paid ? "MOCK_RECORDED" : "NOT_RECORDED");
         }
     }
     record DemandView(String community, String productName, HarvestLot.Unit unit, Instant orderDeadline, Instant pickupStart, Instant pickupEnd, String quantity, long reservationCount, String pickupLocation) {
@@ -60,7 +62,7 @@ public class OrderController {
             ReservationOrder previous = existing.get();
             if (!previous.getOfferId().equals(input.offerId()) || previous.getQuantity().compareTo(input.quantity()) != 0)
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency key was used for a different reservation");
-            return ResponseEntity.ok(OrderView.from(previous));
+            return ResponseEntity.ok(view(previous));
         }
         // Offers are preallocated against their parent lot; serializing each offer protects its share.
         CommunityOffer offer = offers.lockById(input.offerId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found"));
@@ -74,31 +76,32 @@ public class OrderController {
         if (amount.signum() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation total must be at least one paisa");
         ReservationOrder order = orders.saveAndFlush(new ReservationOrder(consumer, offer, key, input.quantity()));
         audit.save(new SupplyAuditEvent(consumer, "ORDER_RESERVED", order.getId()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(OrderView.from(order));
+        return ResponseEntity.status(HttpStatus.CREATED).body(view(order));
     }
     @GetMapping("/orders") @Transactional(readOnly=true)
     PageView<OrderView> list(Authentication auth, @RequestParam(defaultValue="0") int page) {
         validatePage(page); Account consumer = account(auth);
-        return PageView.from(orders.findByConsumerIdOrderByCreatedAtDesc(consumer.getId(), PageRequest.of(page, 25)).map(OrderView::from));
+        return PageView.from(orders.findByConsumerIdOrderByCreatedAtDesc(consumer.getId(), PageRequest.of(page, 25)).map(this::view));
     }
     @GetMapping("/orders/{id}") @Transactional(readOnly=true)
-    OrderView get(@PathVariable UUID id, Authentication auth) { return OrderView.from(owned(id, account(auth))); }
+    OrderView get(@PathVariable UUID id, Authentication auth) { return view(owned(id, account(auth))); }
     @PostMapping("/orders/{id}/cancel") @Transactional
     OrderView cancel(@PathVariable UUID id, Authentication auth) {
         Account consumer = lockedAccount(auth);
         ReservationOrder order = owned(id, consumer);
         offers.lockById(order.getOfferId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Offer not found"));
-        if (order.getStatus() == ReservationOrder.Status.CANCELLED) return OrderView.from(order);
+        if (order.getStatus() == ReservationOrder.Status.CANCELLED) return view(order);
         Instant now = Instant.now();
         if (!order.getOrderDeadline().isAfter(now)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancellation deadline has passed");
         order.cancel(now); audit.save(new SupplyAuditEvent(consumer, "ORDER_CANCELLED", order.getId()));
-        return OrderView.from(order);
+        return view(order);
     }
     @GetMapping("/coordinator/demand") @Transactional(readOnly=true)
     SliceView<DemandView> demand(Authentication auth, @RequestParam(defaultValue="0") int page) {
         validatePage(page); Slice<Object[]> result = orders.demand(account(auth).getId(), PageRequest.of(page, 25));
         return new SliceView<>(result.getContent().stream().map(DemandView::from).toList(), result.getNumber(), result.isLast());
     }
+    private OrderView view(ReservationOrder r) { return OrderView.from(r, payments.existsByOrder_Id(r.getId())); }
     private Account account(Authentication auth) { return accounts.findByEmail(auth.getName()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)); }
     private Account lockedAccount(Authentication auth) { return accounts.lockByEmail(auth.getName()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)); }
     private ReservationOrder owned(UUID id, Account consumer) { return orders.findByIdAndConsumerId(id, consumer.getId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found")); }

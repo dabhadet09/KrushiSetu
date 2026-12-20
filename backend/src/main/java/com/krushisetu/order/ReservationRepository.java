@@ -13,12 +13,16 @@ public interface ReservationRepository extends JpaRepository<ReservationOrder, U
     Optional<ReservationOrder> findByConsumerIdAndIdempotencyKey(UUID consumerId, UUID key);
     Optional<ReservationOrder> findByIdAndConsumerId(UUID id, UUID consumerId);
     Page<ReservationOrder> findByConsumerIdOrderByCreatedAtDesc(UUID consumerId, Pageable page);
+    Page<ReservationOrder> findByOfferCoordinatorIdOrderByCreatedAtDesc(UUID coordinatorId, Pageable page);
+    @Query("select r.offer.id from ReservationOrder r where r.id = :orderId and r.offer.coordinator.id = :coordinatorId")
+    Optional<UUID> findOfferIdForCoordinator(UUID orderId, UUID coordinatorId);
+    Optional<ReservationOrder> findByIdAndOfferCoordinatorId(UUID orderId, UUID coordinatorId);
     @Query("select sum(r.quantity) from ReservationOrder r where r.offer.id = :offerId and r.status = com.krushisetu.order.ReservationOrder.Status.RESERVED")
     BigDecimal reservedQuantity(UUID offerId);
     @Query("select sum(r.quantity) from ReservationOrder r where r.offer.lot.id = :lotId and r.status = com.krushisetu.order.ReservationOrder.Status.RESERVED")
     BigDecimal reservedQuantityForLot(UUID lotId);
     @Query("select r.community, r.productName, r.unit, r.orderDeadline, r.pickupStart, r.pickupEnd, sum(r.quantity), count(r), r.pickupLocation " +
-           "from ReservationOrder r where r.offer.coordinator.id = :coordinatorId and r.status = com.krushisetu.order.ReservationOrder.Status.RESERVED " +
+           "from ReservationOrder r where r.offer.coordinator.id = :coordinatorId and r.status = com.krushisetu.order.ReservationOrder.Status.RESERVED and r.fulfillmentStatus <> com.krushisetu.order.ReservationOrder.FulfillmentStatus.PICKED_UP " +
            "group by r.community, r.productName, r.unit, r.orderDeadline, r.pickupStart, r.pickupEnd, r.pickupLocation " +
            "order by r.orderDeadline desc, r.community, r.productName, r.unit, r.pickupStart, r.pickupEnd, r.pickupLocation")
     Slice<Object[]> demand(UUID coordinatorId, Pageable page);

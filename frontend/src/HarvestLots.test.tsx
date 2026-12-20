@@ -19,5 +19,5 @@ test('farmer can save a private lot with decimal values', async () => {
 test('shows reserved quantity for a farmer’s own lot', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => url.includes('products') ? { content: [{ id: 'tomato', name: 'Tomato' }], last: true } : { content: [{ id: 'lot-1', productName: 'Tomato', quantity: '10.000', reservedQuantity: '3.000', unit: 'KG', harvestDate: '2099-01-01', grade: 'A', pricePerUnit: '25.50' }], last: true } })));
   render(<HarvestLots mutate={vi.fn()} />);
-  expect(await screen.findByText('Reserved across offers: 3.000 kg')).toBeInTheDocument();
+  expect(await screen.findByText('Committed across offers (including picked up): 3.000 kg')).toBeInTheDocument();
 });

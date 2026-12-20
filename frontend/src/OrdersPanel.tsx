@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { mutation } from './api';
 import { indiaTime } from './format';
 
-type Order = { id: string; status: 'RESERVED' | 'CANCELLED'; productName: string; farmerName: string; community: string; pickupLocation: string; unit: string; quantity: string; pricePerUnit: string; subtotal: string; fees: string; discount: string; total: string; orderDeadline: string; pickupStart: string; pickupEnd: string };
+type Order = { id: string; status: 'RESERVED' | 'CANCELLED'; productName: string; farmerName: string; community: string; pickupLocation: string; unit: string; quantity: string; pricePerUnit: string; subtotal: string; fees: string; discount: string; total: string; orderDeadline: string; pickupStart: string; pickupEnd: string; fulfillmentStatus?: string; paymentStatus?: string };
 
 export default function OrdersPanel() {
   const [orders, setOrders] = useState<Order[]>([]); const [page, setPage] = useState(0); const [last, setLast] = useState(true);
@@ -35,7 +35,7 @@ export default function OrdersPanel() {
     {loading ? <p>Loading reservations…</p> : orders.length === 0 ? <p>No reservations on this page.</p> : <ul className="harvest-list">{orders.map(order => <li key={order.id}>
       <strong>{order.productName} · {order.status === 'RESERVED' ? 'Reserved' : 'Cancelled'}</strong>
       <span>{order.quantity} {order.unit === 'KG' ? 'kg' : 'pieces'} × ₹{order.pricePerUnit} · Subtotal ₹{order.subtotal}</span>
-      <span>Fees ₹{order.fees} · Discount ₹{order.discount} · Total ₹{order.total}</span><span>Farmer: {order.farmerName} · {order.community} · {order.pickupLocation}</span>
+      <span>Pickup: {(order.fulfillmentStatus ?? 'NOT_STARTED').replaceAll('_', ' ')} · Mock payment: {order.paymentStatus === 'MOCK_RECORDED' ? 'recorded' : 'not recorded'} (no money taken)</span><span>Fees ₹{order.fees} · Discount ₹{order.discount} · Total ₹{order.total}</span><span>Farmer: {order.farmerName} · {order.community} · {order.pickupLocation}</span>
       <span>Cancel before {indiaTime(order.orderDeadline)} · Pickup {indiaTime(order.pickupStart)} – {indiaTime(order.pickupEnd)}</span>
       {order.status === 'RESERVED' && (new Date(order.orderDeadline).getTime() > Date.now() ? <button type="button" className="text-button" disabled={!!busy} onClick={() => cancel(order)}>Cancel reservation</button> : <span>Cancellation window closed.</span>)}
     </li>)}</ul>}
