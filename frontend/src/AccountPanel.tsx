@@ -1,9 +1,11 @@
 import { FormEvent, useEffect, useState } from 'react';
+import HarvestLots from './HarvestLots';
+import CoordinatorOffers from './CoordinatorOffers';
 
-type Profile = { id: string; email: string; role: 'FARMER' | 'CONSUMER'; displayName: string; farmName: string | null; locality: string | null };
+type Profile = { id: string; email: string; role: 'FARMER' | 'CONSUMER' | 'COORDINATOR'; displayName: string; farmName: string | null; locality: string | null };
 type Mode = 'login' | 'register';
 
-async function mutation(path: string, method: string, body?: unknown): Promise<Response> {
+export async function mutation(path: string, method: string, body?: unknown): Promise<Response> {
   const csrf = await fetch('/api/v1/auth/csrf', { credentials: 'same-origin', cache: 'no-store' });
   if (!csrf.ok) throw new Error('Could not connect to the account service.');
   const { token, headerName } = await csrf.json() as { token: string; headerName: string };
@@ -64,7 +66,7 @@ export default function AccountPanel() {
   return <section className="account-section" id="account" aria-labelledby="account-heading">
     <div className="account-intro"><p className="eyebrow">YOUR KRUSHISETU ACCOUNT</p><h2 id="account-heading">A little closer to the harvest.</h2><p>Create a farmer or consumer account to start building your profile. The marketplace is still in development.</p></div>
     <div className="account-card">
-      {loading ? <p>Checking your session…</p> : profile ? <><div className="account-title"><div><p className="eyebrow">{profile.role === 'FARMER' ? 'FARMER' : 'CONSUMER'} PROFILE</p><h3>Welcome, {profile.displayName}</h3><p>{profile.email}</p></div><button type="button" className="text-button" disabled={busy} onClick={logout}>Sign out</button></div>
+      {loading ? <p>Checking your session…</p> : profile ? <><div className="account-title"><div><p className="eyebrow">{profile.role} PROFILE</p><h3>Welcome, {profile.displayName}</h3><p>{profile.email}</p></div><button type="button" className="text-button" disabled={busy} onClick={logout}>Sign out</button></div>
         <form onSubmit={saveProfile}><label htmlFor="profile-name">Your name</label><input id="profile-name" required maxLength={100} value={name} onChange={e => setName(e.target.value)} />
           {profile.role === 'FARMER' && <><label htmlFor="farm-name">Farm name <span>(optional)</span></label><input id="farm-name" maxLength={100} value={farmName} onChange={e => setFarmName(e.target.value)} /></>}
           <label htmlFor="locality">Town or village <span>(optional)</span></label><input id="locality" maxLength={100} value={locality} onChange={e => setLocality(e.target.value)} />
@@ -74,6 +76,8 @@ export default function AccountPanel() {
           <label htmlFor="password">Password {mode === 'register' && <span>(at least 10 characters)</span>}</label><input id="password" type="password" required minLength={mode === 'register' ? 10 : undefined} maxLength={72} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />
           <button className="form-button" disabled={busy} type="submit">{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button></form></>}
       {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
+      {profile?.role === 'FARMER' && <HarvestLots key={profile.id} mutate={mutation} />}
+      {profile?.role === 'COORDINATOR' && <CoordinatorOffers key={profile.id} mutate={mutation} />}
     </div>
   </section>;
 }

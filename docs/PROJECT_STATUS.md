@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-12-20 — M2 supply and community offers (development slice)
+
+Added a starter catalog of five produce categories, private farmer harvest-lot creation and paginated listing, exact decimal amounts, India-local harvest-date validation, farmer role enforcement, and ownership-isolated queries. Added coordinator-only lot review and audited publication of informational community offers with pickup windows. A database row lock protects against concurrent offer over-allocation. Added V3 and V4 migrations, connected farmer/coordinator forms and a public offer list. API exception handling now preserves intended HTTP error statuses. See `backend/src/main/java/com/krushisetu/supply/`, `backend/src/main/resources/db/migration/`, and frontend supply components.
+
+Verification: backend `./mvnw test` passed 8 tests (H2); frontend `npm test` passed 6 tests and `npm run build` passed. A separate PostgreSQL 16.8 validation database applied migrations V1–V4 and passed real HTTP catalog, farmer registration/login, lot creation/listing, exact decimal, invalid-piece, coordinator review and publication checks. Two concurrent allocation attempts against the same lot produced one success and one conflict. The isolated validation database contains synthetic test accounts, lots and offers. No browser end-to-end or accessibility audit was run.
+
+M2 remains limited: coordinator role assignment is a manual local-only database action, not a production authorization workflow; farmer identity verification and consent are not implemented. Reviews are operational attestations, not certification. Offers are informational; reservations, cancellation and release of allocations are not implemented. Categories are starter reference data, not real inventory. M3 must add transactionally safe reservation inventory and idempotency. No real payments or production readiness are claimed.
+
 ## 2026-12-19 — M1 identity
 
 Added farmer and consumer registration, BCrypt password hashing, session-based login/logout with CSRF protection and session rotation, role-restricted farmer profile access, and editing of the authenticated user's profile. The landing page includes connected account forms. Flyway V2 adds the `accounts` table. Updated the README, API, architecture, data model and test plan.

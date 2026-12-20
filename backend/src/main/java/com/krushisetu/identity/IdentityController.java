@@ -34,8 +34,9 @@ public class IdentityController {
     public IdentityController(AccountRepository accounts, PasswordEncoder passwords, AuthenticationManager authenticationManager, SecurityContextRepository contexts) {
         this.accounts = accounts; this.passwords = passwords; this.authenticationManager = authenticationManager; this.contexts = contexts;
     }
+    enum PublicRole { FARMER, CONSUMER }
     record Registration(@NotBlank @Email @Size(max = 254) String email, @NotBlank @Size(min = 10, max = 72) String password,
-                        @NotNull Role role, @NotBlank @Size(max = 100) String displayName) { }
+                        @NotNull PublicRole role, @NotBlank @Size(max = 100) String displayName) { }
     record Login(@NotBlank @Email @Size(max = 254) String email, @NotBlank @Size(max = 72) String password) { }
     record ProfileUpdate(@NotBlank @Size(max = 100) String displayName, @Size(max = 100) String farmName, @Size(max = 100) String locality) { }
     record Profile(UUID id, String email, Role role, String displayName, String farmName, String locality) {
@@ -46,7 +47,7 @@ public class IdentityController {
     }
     @PostMapping("/auth/register") ResponseEntity<Profile> register(@Valid @RequestBody Registration input) {
         if (input.password().getBytes(StandardCharsets.UTF_8).length > 72) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Password exceeds 72 bytes");
-        Account account = new Account(normalize(input.email()), passwords.encode(input.password()), input.role(), input.displayName().trim());
+        Account account = new Account(normalize(input.email()), passwords.encode(input.password()), Role.valueOf(input.role().name()), input.displayName().trim());
         if (account.getDisplayName().isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Display name is required");
         try { return ResponseEntity.status(HttpStatus.CREATED).body(Profile.from(accounts.saveAndFlush(account))); }
         catch (DataIntegrityViolationException ex) { throw new ResponseStatusException(HttpStatus.CONFLICT, "Account could not be created"); }
