@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-12-20 — M5 demo readiness (in progress)
+
+Added a persistent English/Marathi language selector for the landing page, catalog, offers, account forms and reservation controls; the role-specific workspaces remain in English and are identified as such. Corrected outdated reservation/pickup notices, improved narrow-screen navigation, and kept the reservation confirmation visible while offers refresh. Added a guarded synthetic seed for a separate empty PostgreSQL demo database, a local demo guide, and a Playwright browser journey with a CI job. See `frontend/src/i18n.tsx`, `frontend/e2e/`, `scripts/seed-demo.mjs`, and `docs/demo/LOCAL_DEMO.md`.
+
+Verification: `npm test` passed 12 frontend tests and `npm run build` passed. Flyway V1–V6 and the seed ran against the isolated `krushisetu_demo_m5run` PostgreSQL database. The seed refused a repeat run against that populated database. A real Chromium browser test passed language persistence, consumer sign-in, reservation/cancellation, and 320px and 375px overflow checks against that backend. The isolated database contains synthetic accounts and test orders, including an active order from an earlier failed browser test. CI configuration is added but has not yet run on GitHub.
+
+M5 remains in progress: translate and review all role-specific workspaces and operational states, add farmer/coordinator browser journeys, expand responsive and accessibility testing, and review Marathi translations with native speakers. A full demo/pilot readiness or production security review has not been completed; no real payment is performed.
+
 ## 2026-12-20 — M4 fulfillment (development slice)
 
 Added coordinator-owned pickup workflow with deadline-gated `NOT_STARTED → READY_FOR_PICKUP → PICKED_UP` transitions, mock payment and explicitly entered mock farmer settlement records, idempotency and audit events. Added V6, coordinator pickup controls, consumer pickup status and farmer mock settlement history. Picked-up quantities remain committed to inventory but are removed from pending demand. See `backend/src/main/java/com/krushisetu/fulfillment/`, V6 and the frontend fulfillment components.

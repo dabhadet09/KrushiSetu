@@ -18,6 +18,6 @@ test('coordinator reviews a shared lot and publishes with IST times', async () =
   fireEvent.change(screen.getByLabelText('Pickup starts (IST)'), { target: { value: '2099-01-01T12:00' } });
   fireEvent.change(screen.getByLabelText('Pickup ends (IST)'), { target: { value: '2099-01-01T13:00' } });
   fireEvent.click(screen.getByRole('button', { name: 'Publish offer' }));
-  expect(await screen.findByText('Offer published. Reservations are not available yet.')).toBeInTheDocument();
+  expect(await screen.findByText('Offer published. Consumers can reserve before the deadline.')).toBeInTheDocument();
   expect(mutate).toHaveBeenCalledWith('/api/v1/coordinator/offers', 'POST', expect.objectContaining({ lotId: 'lot-1', quantity: '6', orderDeadline: '2099-01-01T04:30:00.000Z' }));
 });

@@ -25,3 +25,38 @@ jobs:
         working-directory: frontend
       - run: npm test && npm run build
         working-directory: frontend
+  demo-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Run browser journey against disposable PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose up -d --wait
+          docker compose exec -T db createdb -U krushisetu krushisetu_demo_ci
+          (cd backend && DATABASE_URL=jdbc:postgresql://localhost:5432/krushisetu_demo_ci ./mvnw --batch-mode spring-boot:run) > backend-demo.log 2>&1 &
+          backend_pid=$!
+          trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://localhost:8084/actuator/health > /dev/null; then break; fi
+            if ! kill -0 "$backend_pid" 2>/dev/null; then cat backend-demo.log; exit 1; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8084/actuator/health
+          export KRUSHI_DEMO_DATABASE=krushisetu_demo_ci
+          node scripts/seed-demo.mjs
+          cd frontend
+          npm run test:e2e

@@ -1,11 +1,13 @@
 import { FormEvent, useState } from 'react';
 import { mutation } from './api';
 import { reservationTotal } from './format';
+import { useLanguage } from './i18n';
 
 type Props = { offerId: string; consumerId: string; available: string; unit: string; price: string };
 type Pending = { key: string; quantity: string };
 
 export default function ReservationForm({ offerId, consumerId, available, unit, price }: Props) {
+  const { t } = useLanguage();
   const storageKey = `krushisetu:reservation:${consumerId}:${offerId}`;
   const [pending, setPending] = useState<Pending | null>(() => {
     try { const value = sessionStorage.getItem(storageKey); if (!value) return null; const parsed = JSON.parse(value) as Pending; return typeof parsed.key === 'string' && typeof parsed.quantity === 'string' ? parsed : null; } catch { return null; }
@@ -37,17 +39,17 @@ export default function ReservationForm({ offerId, consumerId, available, unit, 
       const order = await response.json() as { id: string; status: string; total: string };
       if (!order.id || !['RESERVED', 'CANCELLED'].includes(order.status) || typeof order.total !== 'string') throw new Error('Invalid order response');
       sessionStorage.removeItem(storageKey); setPending(null); setQuantity('');
-      setMessage(order.status === 'CANCELLED' ? 'This earlier reservation was cancelled. No new order was created.' : `Reserved. Total ₹${order.total}; no payment was taken.`);
+      setMessage(order.status === 'CANCELLED' ? t('This earlier reservation was cancelled. No new order was created.') : `${t('Reserved. Total')} ₹${order.total}; ${t('no payment was taken.')}`);
       window.dispatchEvent(new Event('krushisetu:offers-changed')); window.dispatchEvent(new Event('krushisetu:orders-changed'));
     } catch { setError('The result may be uncertain. Check your order history, then retry this same reservation in this tab.'); }
     finally { setBusy(false); }
   }
   return <form className="reservation-form" onSubmit={submit}>
-    <label htmlFor={`quantity-${offerId}`}>Quantity ({unit === 'KG' ? 'kg' : 'pieces'})</label>
+    <label htmlFor={`quantity-${offerId}`}>{t('Quantity')} ({t(unit === 'KG' ? 'kg' : 'pieces')})</label>
     <input id={`quantity-${offerId}`} type="number" required min={unit === 'KG' ? '0.001' : '1'} step={unit === 'KG' ? '0.001' : '1'} max={pending ? undefined : available} value={pending?.quantity ?? quantity} disabled={!!pending || busy} onChange={e => setQuantity(e.target.value)} />
-    <p>Estimated total: {total ? `₹${total}` : 'enter a quantity'} · Fees ₹0.00 · No payment taken</p>
-    {pending && <p>A previous attempt is pending. Retry the same quantity or check your order history before making another reservation.</p>}
-    <button className="form-button" disabled={busy || (!pending && Number(available) <= 0)} type="submit">{busy ? 'Please wait…' : pending ? 'Retry same reservation' : Number(available) <= 0 ? 'Fully reserved' : 'Reserve produce'}</button>
-    {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
+    <p>{t('Estimated total')}: {total ? `₹${total}` : t('enter a quantity')} · {t('Fees')} ₹0.00 · {t('No payment taken')}</p>
+    {pending && <p>{t('A previous attempt is pending. Retry the same quantity or check your order history before making another reservation.')}</p>}
+    <button className="form-button" disabled={busy || (!pending && Number(available) <= 0)} type="submit">{t(busy ? 'Please wait…' : pending ? 'Retry same reservation' : Number(available) <= 0 ? 'Fully reserved' : 'Reserve produce')}</button>
+    {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="form-success" role="status">{message}</p>}
   </form>;
 }

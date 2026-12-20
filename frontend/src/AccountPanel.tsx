@@ -6,11 +6,13 @@ import DemandPanel from './DemandPanel';
 import CoordinatorFulfillment from './CoordinatorFulfillment';
 import FarmerSettlements from './FarmerSettlements';
 import { mutation } from './api';
+import { useLanguage } from './i18n';
 
 export type Profile = { id: string; email: string; role: 'FARMER' | 'CONSUMER' | 'COORDINATOR'; displayName: string; farmName: string | null; locality: string | null };
 type Mode = 'login' | 'register';
 
 export default function AccountPanel({ onProfileChange }: { onProfileChange?: (profile: Profile | null) => void }) {
+  const { t, language } = useLanguage();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mode, setMode] = useState<Mode>('login');
   const [loading, setLoading] = useState(true);
@@ -62,24 +64,27 @@ export default function AccountPanel({ onProfileChange }: { onProfileChange?: (p
     catch { setError('Could not sign out. Please try again.'); } finally { setBusy(false); }
   }
   return <section className="account-section" id="account" aria-labelledby="account-heading">
-    <div className="account-intro"><p className="eyebrow">YOUR KRUSHISETU ACCOUNT</p><h2 id="account-heading">A little closer to the harvest.</h2><p>Create a farmer or consumer account to start building your profile. The marketplace is still in development.</p></div>
+    <div className="account-intro"><p className="eyebrow">{t('YOUR KRUSHISETU ACCOUNT')}</p><h2 id="account-heading">{t('A little closer to the harvest.')}</h2><p>{t('Create a farmer or consumer account to start building your profile. The marketplace is still in development.')}</p></div>
     <div className="account-card">
-      {loading ? <p>Checking your session…</p> : profile ? <><div className="account-title"><div><p className="eyebrow">{profile.role} PROFILE</p><h3>Welcome, {profile.displayName}</h3><p>{profile.email}</p></div><button type="button" className="text-button" disabled={busy} onClick={logout}>Sign out</button></div>
-        <form onSubmit={saveProfile}><label htmlFor="profile-name">Your name</label><input id="profile-name" required maxLength={100} value={name} onChange={e => setName(e.target.value)} />
-          {profile.role === 'FARMER' && <><label htmlFor="farm-name">Farm name <span>(optional)</span></label><input id="farm-name" maxLength={100} value={farmName} onChange={e => setFarmName(e.target.value)} /></>}
-          <label htmlFor="locality">Town or village <span>(optional)</span></label><input id="locality" maxLength={100} value={locality} onChange={e => setLocality(e.target.value)} />
-          <button className="form-button" disabled={busy} type="submit">{busy ? 'Saving…' : 'Save profile'}</button></form></> : <><div className="account-title"><h3>{mode === 'login' ? 'Welcome back' : 'Join KrushiSetu'}</h3><button type="button" className="text-button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setMessage(''); }}>{mode === 'login' ? 'Create account' : 'Sign in'}</button></div>
-        <form onSubmit={submitAccount}>{mode === 'register' && <><label htmlFor="name">Your name</label><input id="name" required maxLength={100} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /><label htmlFor="role">I am a</label><select id="role" value={role} onChange={e => setRole(e.target.value as 'FARMER' | 'CONSUMER')}><option value="CONSUMER">Consumer</option><option value="FARMER">Farmer</option></select></>}
-          <label htmlFor="email">Email address</label><input id="email" type="email" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
-          <label htmlFor="password">Password {mode === 'register' && <span>(at least 10 characters)</span>}</label><input id="password" type="password" required minLength={mode === 'register' ? 10 : undefined} maxLength={72} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />
-          <button className="form-button" disabled={busy} type="submit">{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}</button></form></>}
-      {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
+      {loading ? <p>{t('Checking your session…')}</p> : profile ? <><div className="account-title"><div><p className="eyebrow">{t(profile.role === 'FARMER' ? 'Farmer role' : profile.role === 'CONSUMER' ? 'Consumer' : 'Coordinator')} {t('PROFILE')}</p><h3>{t('Welcome,')} {profile.displayName}</h3><p>{profile.email}</p></div><button type="button" className="text-button" disabled={busy} onClick={logout}>{t('Sign out')}</button></div>
+        <form onSubmit={saveProfile}><label htmlFor="profile-name">{t('Your name')}</label><input id="profile-name" required maxLength={100} value={name} onChange={e => setName(e.target.value)} />
+          {profile.role === 'FARMER' && <><label htmlFor="farm-name">{t('Farm name')} <span>{t('(optional)')}</span></label><input id="farm-name" maxLength={100} value={farmName} onChange={e => setFarmName(e.target.value)} /></>}
+          <label htmlFor="locality">{t('Town or village')} <span>{t('(optional)')}</span></label><input id="locality" maxLength={100} value={locality} onChange={e => setLocality(e.target.value)} />
+          <button className="form-button" disabled={busy} type="submit">{t(busy ? 'Saving…' : 'Save profile')}</button></form></> : <><div className="account-title"><h3>{t(mode === 'login' ? 'Welcome back' : 'Join KrushiSetu')}</h3><button type="button" className="text-button" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setMessage(''); }}>{t(mode === 'login' ? 'Create account' : 'Sign in')}</button></div>
+        <form onSubmit={submitAccount}>{mode === 'register' && <><label htmlFor="name">{t('Your name')}</label><input id="name" required maxLength={100} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /><label htmlFor="role">{t('I am a')}</label><select id="role" value={role} onChange={e => setRole(e.target.value as 'FARMER' | 'CONSUMER')}><option value="CONSUMER">{t('Consumer')}</option><option value="FARMER">{t('Farmer role')}</option></select></>}
+          <label htmlFor="email">{t('Email address')}</label><input id="email" type="email" required maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+          <label htmlFor="password">{t('Password')} {mode === 'register' && <span>{t('(at least 10 characters)')}</span>}</label><input id="password" type="password" required minLength={mode === 'register' ? 10 : undefined} maxLength={72} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />
+          <button className="form-button" disabled={busy} type="submit">{t(busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account')}</button></form></>}
+      {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="form-success" role="status">{t(message)}</p>}
+      {profile && language === 'mr' && <p>{t('Workspaces are currently available in English.')}</p>}
+      <div lang="en">
       {profile?.role === 'FARMER' && <HarvestLots key={profile.id} mutate={mutation} />}
       {profile?.role === 'FARMER' && <FarmerSettlements key={`settlements-${profile.id}`} />}
       {profile?.role === 'COORDINATOR' && <CoordinatorOffers key={profile.id} mutate={mutation} />}
       {profile?.role === 'COORDINATOR' && <DemandPanel key={`demand-${profile.id}`} />}
       {profile?.role === 'COORDINATOR' && <CoordinatorFulfillment key={`fulfillment-${profile.id}`} accountId={profile.id} />}
       {profile?.role === 'CONSUMER' && <OrdersPanel key={profile.id} />}
+      </div>
     </div>
   </section>;
 }

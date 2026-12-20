@@ -5,3 +5,7 @@ frontend/dist/
 *.tsbuildinfo
 .idea/
 *.iml
+
+# Playwright artifacts
+frontend/test-results/
+frontend/playwright-report/

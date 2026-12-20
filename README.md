@@ -1,6 +1,6 @@
 # KrushiSetu (कृषीसेतु)
 
-KrushiSetu is an early-stage concept for connecting farmers and communities through advance produce reservations. The product and pilot location are hypotheses, not evidence of customers or impact. The current milestone is a foundation, not a working marketplace.
+KrushiSetu is an early-stage concept for connecting farmers and communities through advance produce reservations. The product and pilot location are hypotheses, not evidence of customers or impact. The current application is a development marketplace for demonstrations, not a production service.
 
 ## Prerequisites
 
@@ -16,7 +16,7 @@ Stop application processes with Ctrl+C and stop the database with `docker compos
 
 ## Checks
 
-Run `./mvnw test` in `backend`, and `npm test` plus `npm run build` in `frontend`. Automated backend tests use H2 and do not replace PostgreSQL migration or integration testing. Use `curl http://localhost:8084/actuator/health` to check a running backend. The health endpoint reports database availability without exposing details. New accounts are stored in the local database; no demo users or real payment integration are supplied.
+Run `./mvnw test` in `backend`, and `npm test` plus `npm run build` in `frontend`. Automated backend tests use H2 and do not replace PostgreSQL migration or integration testing. Use `curl http://localhost:8084/actuator/health` to check a running backend. The health endpoint reports database availability without exposing details. New accounts are stored in the local database. A separate, explicitly seeded development demo is available; no real payment integration is supplied.
 
 Browser authentication uses a server-side session with an HttpOnly, SameSite=Lax cookie and CSRF tokens; logout invalidates the session. `SESSION_COOKIE_SECURE=false` is a local HTTP default. Set it to `true` behind HTTPS; do not expose this development setup publicly. Before any pilot or production use, add login and registration rate limiting, email ownership verification, password recovery, HTTPS, operational monitoring, a proper audited coordinator role-management process, and a security and privacy review. No identity verification or real-world farmer verification is implied by registration or by a lot review.
 
@@ -29,5 +29,7 @@ docker compose exec db psql -U krushisetu -d krushisetu -c "UPDATE accounts SET 
 ```
 
 Sign back in as the test coordinator. Have a farmer share a lot ID; after reviewing the information outside the app, mark the lot reviewed and publish a development offer. A consumer test account can reserve it; the coordinator can see aggregated demand. This direct database change is only for an isolated development database; it is not an audited or appropriate production role-management process. No pre-created accounts or verified partners are provided.
+
+See the [local demo guide](docs/demo/LOCAL_DEMO.md) for an isolated synthetic demo and browser test.
 
 See [project status](docs/PROJECT_STATUS.md), [product brief](docs/product/PRD.md), [architecture](docs/architecture/ARCHITECTURE.md), and [assumptions](docs/research/ASSUMPTIONS.md).
