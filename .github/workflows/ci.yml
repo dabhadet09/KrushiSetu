@@ -26,7 +26,7 @@ jobs:
       - run: npm test && npm run build
         working-directory: frontend
   demo-browser:
-    # Playwright 1.52 supports Ubuntu 24.04; ubuntu-latest may move to a newer OS.
+    # Pin a Playwright-supported image so ubuntu-latest upgrades do not break browser setup.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

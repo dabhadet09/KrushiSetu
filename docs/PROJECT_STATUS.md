@@ -1,8 +1,12 @@
 # Project status
 
+## 2026-12-20 — Frontend dependency security updates
+
+Updated Playwright, PostCSS, Vite and Vitest to address the dependency advisories reported during CI setup. `npm audit` reported zero findings after the update. `npm test` passed 12 tests, `npm run build` passed, and the Chromium demo journey passed against the isolated local PostgreSQL demo database. Vitest was upgraded to version 4, a major version change; these checks exercise the existing test suite. The browser CI job remains pinned to Ubuntu 24.04.
+
 ## 2026-12-20 — CI browser runner compatibility
 
-Pinned the Playwright browser job to Ubuntu 24.04. The GitHub-hosted `ubuntu-latest` image moved to Ubuntu 26.04, which Playwright 1.52 does not support, causing browser dependency installation to fail before the demo test. The existing Playwright version lists Ubuntu 24.04 as supported. GitHub must run the updated workflow to verify the fix on its hosted runner. See `.github/workflows/ci.yml` and `docs/testing/TEST_PLAN.md`.
+Pinned the Playwright browser job to Ubuntu 24.04. The GitHub-hosted `ubuntu-latest` image moved to Ubuntu 26.04, which Playwright 1.52 does not support, causing browser dependency installation to fail before the demo test. The existing Playwright version lists Ubuntu 24.04 as supported. GitHub Actions run 50634847475 passed all three jobs on the updated hosted runner. See `.github/workflows/ci.yml` and `docs/testing/TEST_PLAN.md`.
 
 ## 2026-12-20 — M5 demo readiness (in progress)
 
