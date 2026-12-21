@@ -15,6 +15,7 @@ export default function ReservationForm({ offerId, consumerId, available, unit, 
   const [quantity, setQuantity] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [messageAmount, setMessageAmount] = useState('');
   const [error, setError] = useState('');
   const total = reservationTotal(pending?.quantity ?? quantity, price, unit);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -39,7 +40,7 @@ export default function ReservationForm({ offerId, consumerId, available, unit, 
       const order = await response.json() as { id: string; status: string; total: string };
       if (!order.id || !['RESERVED', 'CANCELLED'].includes(order.status) || typeof order.total !== 'string') throw new Error('Invalid order response');
       sessionStorage.removeItem(storageKey); setPending(null); setQuantity('');
-      setMessage(order.status === 'CANCELLED' ? t('This earlier reservation was cancelled. No new order was created.') : `${t('Reserved. Total')} ₹${order.total}; ${t('no payment was taken.')}`);
+      setMessageAmount(order.total); setMessage(order.status === 'CANCELLED' ? 'This earlier reservation was cancelled. No new order was created.' : 'Reserved. Total ₹{amount}; no payment was taken.');
       window.dispatchEvent(new Event('krushisetu:offers-changed')); window.dispatchEvent(new Event('krushisetu:orders-changed'));
     } catch { setError('The result may be uncertain. Check your order history, then retry this same reservation in this tab.'); }
     finally { setBusy(false); }
@@ -50,6 +51,6 @@ export default function ReservationForm({ offerId, consumerId, available, unit, 
     <p>{t('Estimated total')}: {total ? `₹${total}` : t('enter a quantity')} · {t('Fees')} ₹0.00 · {t('No payment taken')}</p>
     {pending && <p>{t('A previous attempt is pending. Retry the same quantity or check your order history before making another reservation.')}</p>}
     <button className="form-button" disabled={busy || (!pending && Number(available) <= 0)} type="submit">{t(busy ? 'Please wait…' : pending ? 'Retry same reservation' : Number(available) <= 0 ? 'Fully reserved' : 'Reserve produce')}</button>
-    {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="form-success" role="status">{message}</p>}
+    {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="form-success" role="status">{t(message).replace('{amount}', messageAmount)}</p>}
   </form>;
 }

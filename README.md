@@ -32,4 +32,4 @@ Sign back in as the test coordinator. Have a farmer share a lot ID; after review
 
 See the [local demo guide](docs/demo/LOCAL_DEMO.md) for an isolated synthetic demo and browser test.
 
-See [project status](docs/PROJECT_STATUS.md), [product brief](docs/product/PRD.md), [architecture](docs/architecture/ARCHITECTURE.md), and [assumptions](docs/research/ASSUMPTIONS.md).
+See [remaining roadmap](docs/ROADMAP.md), [project status](docs/PROJECT_STATUS.md), [product brief](docs/product/PRD.md), [architecture](docs/architecture/ARCHITECTURE.md), and [assumptions](docs/research/ASSUMPTIONS.md).

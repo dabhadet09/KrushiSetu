@@ -1,7 +1,9 @@
+import { workspaceMarathi } from './workspaceTranslations';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 type Language = 'en' | 'mr';
 const marathi: Record<string, string> = {
+  ...workspaceMarathi,
   'Offers': 'उपलब्ध शेतीमाल', 'Your account ↗': 'तुमचे खाते ↗', 'Main navigation': 'मुख्य नेव्हिगेशन',
   'A PROVISIONAL PRODUCT CONCEPT': 'प्रस्तावित उत्पादन संकल्पना', 'Closer to the farm.': 'शेताशी जवळीक.', 'Better for all.': 'सर्वांसाठी अधिक चांगले.',
   'A new way to bring communities and farmers together around the harvest. Built thoughtfully, from the ground up.': 'शेतकरी आणि समुदायांना हंगामाभोवती एकत्र आणण्याचा एक नवा विचार.',

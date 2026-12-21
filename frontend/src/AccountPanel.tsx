@@ -12,7 +12,7 @@ export type Profile = { id: string; email: string; role: 'FARMER' | 'CONSUMER' |
 type Mode = 'login' | 'register';
 
 export default function AccountPanel({ onProfileChange }: { onProfileChange?: (profile: Profile | null) => void }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [mode, setMode] = useState<Mode>('login');
   const [loading, setLoading] = useState(true);
@@ -76,15 +76,12 @@ export default function AccountPanel({ onProfileChange }: { onProfileChange?: (p
           <label htmlFor="password">{t('Password')} {mode === 'register' && <span>{t('(at least 10 characters)')}</span>}</label><input id="password" type="password" required minLength={mode === 'register' ? 10 : undefined} maxLength={72} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />
           <button className="form-button" disabled={busy} type="submit">{t(busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account')}</button></form></>}
       {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="form-success" role="status">{t(message)}</p>}
-      {profile && language === 'mr' && <p>{t('Workspaces are currently available in English.')}</p>}
-      <div lang="en">
       {profile?.role === 'FARMER' && <HarvestLots key={profile.id} mutate={mutation} />}
       {profile?.role === 'FARMER' && <FarmerSettlements key={`settlements-${profile.id}`} />}
       {profile?.role === 'COORDINATOR' && <CoordinatorOffers key={profile.id} mutate={mutation} />}
       {profile?.role === 'COORDINATOR' && <DemandPanel key={`demand-${profile.id}`} />}
       {profile?.role === 'COORDINATOR' && <CoordinatorFulfillment key={`fulfillment-${profile.id}`} accountId={profile.id} />}
       {profile?.role === 'CONSUMER' && <OrdersPanel key={profile.id} />}
-      </div>
     </div>
   </section>;
 }

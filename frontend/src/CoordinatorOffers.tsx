@@ -1,9 +1,11 @@
+import { useLanguage } from './i18n';
 import { FormEvent, useEffect, useState } from 'react';
 
 type Lot = { id: string; productName: string; farmerName: string; quantity: string; unit: string; pricePerUnit: string };
 type Props = { mutate: (path: string, method: string, body?: unknown) => Promise<Response> };
 
 export default function CoordinatorOffers({ mutate }: Props) {
+  const { t } = useLanguage();
   const [lotId, setLotId] = useState('');
   const [reviewed, setReviewed] = useState<Lot[]>([]);
   const [page, setPage] = useState(0);
@@ -47,18 +49,18 @@ export default function CoordinatorOffers({ mutate }: Props) {
       setMessage('Offer published. Consumers can reserve before the deadline.'); setQuantity(''); setCommunity(''); setPickup(''); setDeadline(''); setStart(''); setEnd('');
     } catch { setError('Could not connect. Check the offer list before retrying.'); } finally { setBusy(false); }
   }
-  return <div className="harvest-panel"><h3>Coordinator workspace</h3><p>After you review a farmer’s details and lot outside this app, enter the lot ID they shared. Marking a lot reviewed is an operational record, not a certification.</p>
-    <form onSubmit={review}><label htmlFor="review-lot">Farmer’s lot ID</label><input id="review-lot" required value={lotId} onChange={e => setLotId(e.target.value)} /><button className="form-button" disabled={busy}>Mark lot reviewed</button></form>
-    <h3>Publish a community offer</h3><p>Dates and times below are India time (IST). Consumers can reserve published offers before the ordering deadline.</p>
-    <div className="harvest-pages"><button type="button" disabled={busy || page === 0} onClick={() => changePage(page - 1)}>Previous lots</button><span>Page {page + 1}</span><button type="button" disabled={busy || last} onClick={() => changePage(page + 1)}>Next lots</button></div>
-    <form onSubmit={publish}><label htmlFor="offer-lot">Reviewed lot</label><select id="offer-lot" required value={selected} onChange={e => setSelected(e.target.value)}><option value="">Choose a lot</option>{reviewed.map(lot => <option key={lot.id} value={lot.id}>{lot.productName} · {lot.farmerName} · {lot.quantity} {lot.unit}</option>)}</select>
-      <label htmlFor="offer-quantity">Offer quantity ({selectedLot?.unit === 'PIECE' ? 'pieces' : 'kg'})</label><input id="offer-quantity" required type="number" min={selectedLot?.unit === 'PIECE' ? '1' : '0.001'} step={selectedLot?.unit === 'PIECE' ? '1' : '0.001'} value={quantity} onChange={e => setQuantity(e.target.value)} />
-      <label htmlFor="offer-community">Community name</label><input id="offer-community" required maxLength={100} value={community} onChange={e => setCommunity(e.target.value)} />
-      <label htmlFor="offer-pickup">Pickup location</label><input id="offer-pickup" required maxLength={200} value={pickup} onChange={e => setPickup(e.target.value)} />
-      <label htmlFor="offer-deadline">Ordering deadline (IST)</label><input id="offer-deadline" required type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} />
-      <label htmlFor="offer-start">Pickup starts (IST)</label><input id="offer-start" required type="datetime-local" value={start} onChange={e => setStart(e.target.value)} />
-      <label htmlFor="offer-end">Pickup ends (IST)</label><input id="offer-end" required type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} />
-      <button className="form-button" disabled={busy || !selected} type="submit">Publish offer</button></form>
-    {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
+  return <div className="harvest-panel"><h3>{t('Coordinator workspace')}</h3><p>{t('After you review a farmer’s details and lot outside this app, enter the lot ID they shared. Marking a lot reviewed is an operational record, not a certification.')}</p>
+    <form onSubmit={review}><label htmlFor="review-lot">{t('Farmer’s lot ID')}</label><input id="review-lot" required value={lotId} onChange={e => setLotId(e.target.value)} /><button className="form-button" disabled={busy}>{t('Mark lot reviewed')}</button></form>
+    <h3>{t('Publish a community offer')}</h3><p>{t('Dates and times below are India time (IST). Consumers can reserve published offers before the ordering deadline.')}</p>
+    <div className="harvest-pages"><button type="button" disabled={busy || page === 0} onClick={() => changePage(page - 1)}>{t('Previous lots')}</button><span>{t('Page')} {page + 1}</span><button type="button" disabled={busy || last} onClick={() => changePage(page + 1)}>{t('Next lots')}</button></div>
+    <form onSubmit={publish}><label htmlFor="offer-lot">{t('Reviewed lot')}</label><select id="offer-lot" required value={selected} onChange={e => setSelected(e.target.value)}><option value="">{t('Choose a lot')}</option>{reviewed.map(lot => <option key={lot.id} value={lot.id}>{t(lot.productName)} · {lot.farmerName} · {lot.quantity} {t(lot.unit === 'KG' ? 'kg' : 'pieces')}</option>)}</select>
+      <label htmlFor="offer-quantity">{t('Offer quantity')} ({t(selectedLot?.unit === 'PIECE' ? 'pieces' : 'kg')})</label><input id="offer-quantity" required type="number" min={selectedLot?.unit === 'PIECE' ? '1' : '0.001'} step={selectedLot?.unit === 'PIECE' ? '1' : '0.001'} value={quantity} onChange={e => setQuantity(e.target.value)} />
+      <label htmlFor="offer-community">{t('Community name')}</label><input id="offer-community" required maxLength={100} value={community} onChange={e => setCommunity(e.target.value)} />
+      <label htmlFor="offer-pickup">{t('Pickup location')}</label><input id="offer-pickup" required maxLength={200} value={pickup} onChange={e => setPickup(e.target.value)} />
+      <label htmlFor="offer-deadline">{t('Ordering deadline (IST)')}</label><input id="offer-deadline" required type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} />
+      <label htmlFor="offer-start">{t('Pickup starts (IST)')}</label><input id="offer-start" required type="datetime-local" value={start} onChange={e => setStart(e.target.value)} />
+      <label htmlFor="offer-end">{t('Pickup ends (IST)')}</label><input id="offer-end" required type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} />
+      <button className="form-button" disabled={busy || !selected} type="submit">{t('Publish offer')}</button></form>
+    {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="form-success" role="status">{t(message)}</p>}
   </div>;
 }

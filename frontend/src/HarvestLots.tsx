@@ -1,3 +1,4 @@
+import { useLanguage } from './i18n';
 import { FormEvent, useEffect, useState } from 'react';
 
 type Product = { id: string; name: string };
@@ -6,6 +7,7 @@ type Page<T> = { content: T[]; last: boolean };
 type Props = { mutate: (path: string, method: string, body?: unknown) => Promise<Response> };
 
 export default function HarvestLots({ mutate }: Props) {
+  const { t } = useLanguage();
   const [products, setProducts] = useState<Product[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
   const [page, setPage] = useState(0);
@@ -50,20 +52,20 @@ export default function HarvestLots({ mutate }: Props) {
     } catch { setError('Could not connect to the service. Check your connection before retrying.'); }
     finally { setBusy(false); }
   }
-  return <div className="harvest-panel"><h3>Your harvest lots</h3><p>Lots are private. Share the lot ID with your coordinator if you want them to review it and create a community offer.</p>
-    {loading ? <p>Loading your lots…</p> : <>
+  return <div className="harvest-panel"><h3>{t('Your harvest lots')}</h3><p>{t('Lots are private. Share the lot ID with your coordinator if you want them to review it and create a community offer.')}</p>
+    {loading ? <p>{t('Loading your lots…')}</p> : <>
       <form onSubmit={submit}>
-        <label htmlFor="lot-product">Produce</label><select id="lot-product" required value={productId} onChange={e => setProductId(e.target.value)}><option value="">Choose produce</option>{products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-        <label htmlFor="lot-quantity">Available quantity</label><input id="lot-quantity" required type="number" min={unit === 'KG' ? '0.001' : '1'} step={unit === 'KG' ? '0.001' : '1'} max="999999999" value={quantity} onChange={e => setQuantity(e.target.value)} />
-        <label htmlFor="lot-unit">Unit</label><select id="lot-unit" value={unit} onChange={e => setUnit(e.target.value as 'KG' | 'PIECE')}><option value="KG">kg</option><option value="PIECE">pieces</option></select>
-        <label htmlFor="lot-date">Expected harvest date</label><input id="lot-date" required type="date" min={today} value={harvestDate} onChange={e => setHarvestDate(e.target.value)} />
-        <label htmlFor="lot-grade">Grade <span>(farmer-reported)</span></label><select id="lot-grade" value={grade} onChange={e => setGrade(e.target.value)}><option value="UNSPECIFIED">Not specified</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
-        <label htmlFor="lot-price">Expected price per {unit === 'KG' ? 'kg' : 'piece'} (₹)</label><input id="lot-price" required type="number" min="0.01" max="999999999" step="0.01" value={price} onChange={e => setPrice(e.target.value)} />
-        <button className="form-button" type="submit" disabled={busy || products.length === 0}>{busy ? 'Please wait…' : 'Save harvest lot'}</button>
+        <label htmlFor="lot-product">{t('Produce')}</label><select id="lot-product" required value={productId} onChange={e => setProductId(e.target.value)}><option value="">{t('Choose produce')}</option>{products.map(p => <option key={p.id} value={p.id}>{t(p.name)}</option>)}</select>
+        <label htmlFor="lot-quantity">{t('Available quantity')}</label><input id="lot-quantity" required type="number" min={unit === 'KG' ? '0.001' : '1'} step={unit === 'KG' ? '0.001' : '1'} max="999999999" value={quantity} onChange={e => setQuantity(e.target.value)} />
+        <label htmlFor="lot-unit">{t('Unit')}</label><select id="lot-unit" value={unit} onChange={e => setUnit(e.target.value as 'KG' | 'PIECE')}><option value="KG">{t('kg')}</option><option value="PIECE">{t('pieces')}</option></select>
+        <label htmlFor="lot-date">{t('Expected harvest date')}</label><input id="lot-date" required type="date" min={today} value={harvestDate} onChange={e => setHarvestDate(e.target.value)} />
+        <label htmlFor="lot-grade">{t('Grade')} <span>{t('(farmer-reported)')}</span></label><select id="lot-grade" value={grade} onChange={e => setGrade(e.target.value)}><option value="UNSPECIFIED">{t('Not specified')}</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select>
+        <label htmlFor="lot-price">{t('Expected price per')} {unit === 'KG' ? t('kg') : t('piece')} (₹)</label><input id="lot-price" required type="number" min="0.01" max="999999999" step="0.01" value={price} onChange={e => setPrice(e.target.value)} />
+        <button className="form-button" type="submit" disabled={busy || products.length === 0}>{t(busy ? 'Please wait…' : 'Save harvest lot')}</button>
       </form>
-      {lots.length === 0 ? <p className="harvest-empty">No harvest lots on this page yet.</p> : <ul className="harvest-list">{lots.map(lot => <li key={lot.id}><strong>{lot.productName}</strong><span>{lot.quantity} {lot.unit === 'KG' ? 'kg' : 'pieces'} · ₹{lot.pricePerUnit} per {lot.unit === 'KG' ? 'kg' : 'piece'}</span><span>Committed across offers (including picked up): {lot.reservedQuantity} {lot.unit === 'KG' ? 'kg' : 'pieces'}</span><span>Expected {lot.harvestDate} · Grade {lot.grade === 'UNSPECIFIED' ? 'not specified' : lot.grade}</span><span>Lot ID to share with your coordinator: <code>{lot.id}</code></span></li>)}</ul>}
-      <div className="harvest-pages"><button type="button" onClick={() => changePage(page - 1)} disabled={busy || page === 0}>Previous</button><span>Page {page + 1}</span><button type="button" onClick={() => changePage(page + 1)} disabled={busy || last}>Next</button></div>
+      {lots.length === 0 ? <p className="harvest-empty">{t('No harvest lots on this page yet.')}</p> : <ul className="harvest-list">{lots.map(lot => <li key={lot.id}><strong>{t(lot.productName)}</strong><span>{lot.quantity} {lot.unit === 'KG' ? t('kg') : t('pieces')} · ₹{lot.pricePerUnit} {t('per')} {lot.unit === 'KG' ? t('kg') : t('piece')}</span><span>{t('Committed across offers (including picked up)')}: {lot.reservedQuantity} {lot.unit === 'KG' ? t('kg') : t('pieces')}</span><span>{t('Expected')} {lot.harvestDate} · {t('Grade')} {lot.grade === 'UNSPECIFIED' ? t('not specified') : lot.grade}</span><span>{t('Lot ID to share with your coordinator')}: <code>{lot.id}</code></span></li>)}</ul>}
+      <div className="harvest-pages"><button type="button" onClick={() => changePage(page - 1)} disabled={busy || page === 0}>{t('Previous')}</button><span>{t('Page')} {page + 1}</span><button type="button" onClick={() => changePage(page + 1)} disabled={busy || last}>{t('Next')}</button></div>
     </>}
-    {error && <p className="form-error" role="alert">{error}</p>}{message && <p className="form-success" role="status">{message}</p>}
+    {error && <p className="form-error" role="alert">{t(error)}</p>}{message && <p className="form-success" role="status">{t(message)}</p>}
   </div>;
 }

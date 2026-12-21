@@ -1,4 +1,4 @@
-export const indiaTime = (value: string) => new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value)) + ' IST';
+export const indiaTime = (value: string, language: 'en' | 'mr' = 'en') => new Intl.DateTimeFormat(language === 'mr' ? 'mr-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(value)) + ' IST';
 
 // Calculate paise using integer arithmetic; the backend remains authoritative.
 export function reservationTotal(quantity: string, price: string, unit: string): string | null {

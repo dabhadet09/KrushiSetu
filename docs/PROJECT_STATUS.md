@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-12-21 — M5 role workspaces and demo journeys (in progress)
+
+Added English/Marathi translations for the farmer harvest and settlement, consumer order-history, and coordinator offer, demand, pickup and mock-record workspaces. Form input and retry information survive language changes; timestamps use the selected locale with the same India time zone. User-entered names and locations remain as entered. Extended the synthetic browser checks through farmer lot creation, coordinator review/publication, consumer reservation, pickup and mock payment/settlement, with farmer settlement visibility. Added keyboard, label and desktop/mobile overflow checks and documented the remaining roadmap. See `frontend/src/workspaceTranslations.ts`, `frontend/e2e/demo.spec.cjs`, `docs/demo/LOCAL_DEMO.md` and `docs/ROADMAP.md`.
+
+Verification: `npm test` passed 15 frontend tests, and `npm run build` passed. Three Chromium browser tests passed against PostgreSQL 16.8 in a separately seeded `krushisetu_demo_m5next` database. The full-journey test directly updates its own synthetic order's timestamps to simulate time passing; it creates synthetic lots, offers, reservations, mock records and audit entries. The updated workflow has not yet run on GitHub. No production data or real money was used.
+
+M5 remains open for Marathi-speaker review, a full accessibility review, broader device/browser testing and a GitHub CI run of these new changes. M6 includes field research and pilot operations, production security and administration, regulatory review, and measured outcomes. Mock financial records do not process payments. See the remaining roadmap for details.
+
 ## 2026-12-20 — Frontend dependency security updates
 
 Updated Playwright, PostCSS, Vite and Vitest to address the dependency advisories reported during CI setup. `npm audit` reported zero findings after the update. `npm test` passed 12 tests, `npm run build` passed, and the Chromium demo journey passed against the isolated local PostgreSQL demo database. Vitest was upgraded to version 4, a major version change; these checks exercise the existing test suite. The browser CI job remains pinned to Ubuntu 24.04.
