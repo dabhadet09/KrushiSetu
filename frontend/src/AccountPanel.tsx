@@ -64,7 +64,7 @@ export default function AccountPanel({ onProfileChange }: { onProfileChange?: (p
     catch { setError('Could not sign out. Please try again.'); } finally { setBusy(false); }
   }
   return <section className="account-section" id="account" aria-labelledby="account-heading">
-    <div className="account-intro"><p className="eyebrow">{t('YOUR KRUSHISETU ACCOUNT')}</p><h2 id="account-heading">{t('A little closer to the harvest.')}</h2><p>{t('Create a farmer or consumer account to start building your profile. The marketplace is still in development.')}</p></div>
+    <div className="account-intro"><p className="eyebrow">{t('YOUR KRUSHISETU ACCOUNT')}</p><h2 id="account-heading">{t('A little closer to the harvest.')}</h2><p>{t('Create a farmer or consumer account to start building your profile. The marketplace is still in development.')}</p><p>{t('For this public demo, use fictional details and a unique password.')}</p></div>
     <div className="account-card">
       {loading ? <p>{t('Checking your session…')}</p> : profile ? <><div className="account-title"><div><p className="eyebrow">{t(profile.role === 'FARMER' ? 'Farmer role' : profile.role === 'CONSUMER' ? 'Consumer' : 'Coordinator')} {t('PROFILE')}</p><h3>{t('Welcome,')} {profile.displayName}</h3><p>{profile.email}</p></div><button type="button" className="text-button" disabled={busy} onClick={logout}>{t('Sign out')}</button></div>
         <form onSubmit={saveProfile}><label htmlFor="profile-name">{t('Your name')}</label><input id="profile-name" required maxLength={100} value={name} onChange={e => setName(e.target.value)} />

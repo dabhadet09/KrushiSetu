@@ -1,0 +1,38 @@
+# Public development demo only. Review resource availability and pricing in Render before applying.
+services:
+  - type: web
+    name: krushisetu-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: PGHOST
+        fromDatabase:
+          name: krushisetu-demo-db
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: krushisetu-demo-db
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: krushisetu-demo-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: krushisetu-demo-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: krushisetu-demo-db
+          property: password
+
+databases:
+  - name: krushisetu-demo-db
+    databaseName: krushisetu_demo
+    user: krushisetu
+    plan: free
+    ipAllowList: []

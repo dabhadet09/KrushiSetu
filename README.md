@@ -30,6 +30,6 @@ docker compose exec db psql -U krushisetu -d krushisetu -c "UPDATE accounts SET 
 
 Sign back in as the test coordinator. Have a farmer share a lot ID; after reviewing the information outside the app, mark the lot reviewed and publish a development offer. A consumer test account can reserve it; the coordinator can see aggregated demand. This direct database change is only for an isolated development database; it is not an audited or appropriate production role-management process. No pre-created accounts or verified partners are provided.
 
-See the [local demo guide](docs/demo/LOCAL_DEMO.md) for an isolated synthetic demo and browser test.
+See the [Render deployment preparation](deploy/RENDER.md) for a public development demo, and the [local demo guide](docs/demo/LOCAL_DEMO.md) for an isolated synthetic demo and browser test.
 
 See [remaining roadmap](docs/ROADMAP.md), [project status](docs/PROJECT_STATUS.md), [product brief](docs/product/PRD.md), [architecture](docs/architecture/ARCHITECTURE.md), and [assumptions](docs/research/ASSUMPTIONS.md).

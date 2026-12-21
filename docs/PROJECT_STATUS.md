@@ -1,5 +1,13 @@
 # Project status
 
+## 2026-12-21 — Render public-demo preparation (not deployed)
+
+Prepared a multi-stage Docker image that bundles the frontend with the Spring Boot API, allows only the required public static routes, respects Render's `PORT`, and requires database configuration at container startup. Added a proposed free-plan Render blueprint with an internal PostgreSQL database, secure cookies, no automatic demo credentials and a development-only notice. See `Dockerfile`, `render.yaml` and `deploy/RENDER.md`.
+
+Verification: 14 backend tests, 15 frontend tests and the frontend build passed. A local container image was built using the pinned, checksum-verified Maven wrapper and temporary proxy CA/cache adjustments; it successfully ran Flyway V1–V6 and served the frontend and API on one origin. Protected paths stayed restricted, and all three Chromium demo journeys passed against an isolated synthetic PostgreSQL database. CI now includes a container build; its GitHub result remains pending until these changes are pushed. Render's site/API returned HTTP 403 from this cloud environment, so the blueprint, resource availability, cost and hosted HTTPS behavior have not been verified on Render. No public service or paid resources were created.
+
+This is development-demo preparation only. The fresh hosted database contains no coordinator, demo accounts or offers; proper role management, abuse controls, account recovery and security/privacy review remain required for a real pilot. Never use real user data or real payments in the demo.
+
 ## 2026-12-21 — M5 role workspaces and demo journeys (in progress)
 
 Added English/Marathi translations for the farmer harvest and settlement, consumer order-history, and coordinator offer, demand, pickup and mock-record workspaces. Form input and retry information survive language changes; timestamps use the selected locale with the same India time zone. User-entered names and locations remain as entered. Extended the synthetic browser checks through farmer lot creation, coordinator review/publication, consumer reservation, pickup and mock payment/settlement, with farmer settlement visibility. Added keyboard, label and desktop/mobile overflow checks and documented the remaining roadmap. See `frontend/src/workspaceTranslations.ts`, `frontend/e2e/demo.spec.cjs`, `docs/demo/LOCAL_DEMO.md` and `docs/ROADMAP.md`.
