@@ -5,7 +5,7 @@ This configuration prepares a **public development demo**, not a production mark
 ## What the package contains
 
 - `Dockerfile` builds the React frontend and includes it in the Spring Boot jar. The backend serves the frontend and `/api/v1` from the same origin, preserving session cookies and CSRF handling.
-- `render.yaml` proposes a free web service and free PostgreSQL database with no external database IP allowlist. Render supplies the database host, port, name, username and password to the web service. The app uses Render's `PORT` and sets secure session cookies.
+- `render.yaml` proposes a free web service and free PostgreSQL 16 database with no external database IP allowlist. Render supplies the database host, port, name, username and password to the web service. The app uses Render's `PORT` and sets secure session cookies.
 - Flyway creates the schema and starter product categories on first startup. **No demo accounts, coordinator, harvest lots or offers are automatically created.** Role management is still manual and must be designed before a real pilot. The local demo seed script is for isolated local Docker databases only; do not run it against a public database.
 
 The blueprint is syntactically checked but has not yet been validated by Render or deployed. Render plan availability, limits, database lifetime and pricing can change; review the actual dashboard before creating resources. Do not select a paid plan unless the owner explicitly approves the cost.

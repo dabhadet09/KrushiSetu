@@ -35,4 +35,5 @@ databases:
     databaseName: krushisetu_demo
     user: krushisetu
     plan: free
+    postgresMajorVersion: "16"
     ipAllowList: []
